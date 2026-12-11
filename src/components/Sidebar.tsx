@@ -51,39 +51,52 @@ export function Sidebar({
   }, [menuOpen]);
 
   const content = (
-    <div className="h-full flex flex-col justify-between p-4 bg-white">
+    <div className="h-full flex flex-col justify-between px-3 pb-4 pt-2 bg-[#F7F9FC]">
       <div>
         <div className="relative" ref={menuRef}>
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
             aria-expanded={menuOpen}
-            className="w-full min-h-[44px] px-4 rounded-lg bg-[#1A73E8] text-white text-sm font-medium hover:bg-[#1557B0] flex items-center justify-center gap-2 cursor-pointer"
+            className="min-h-[52px] px-5 rounded-2xl bg-white border border-[#E5E9F0] shadow-sm hover:bg-[#EDF2FA] hover:shadow text-[#1F1F1F] text-sm font-medium inline-flex items-center gap-3 transition-all cursor-pointer"
           >
-            <span>+ Baru</span>
+            <svg className="w-5 h-5 text-[#0B57D0]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+            </svg>
+            <span>Baru</span>
           </button>
 
           {menuOpen ? (
-            <div className="absolute left-0 right-0 mt-2 bg-white border border-[#E2E8F0] rounded-lg shadow-lg py-1 z-30">
+            <div className="absolute left-0 w-60 mt-2 bg-white border border-[#E5E9F0] rounded-xl shadow-lg py-1.5 z-30">
               <button
                 type="button"
                 onClick={() => {
                   setMenuOpen(false);
                   onCreateFolder();
                 }}
-                className="w-full min-h-[44px] px-3 text-left text-sm text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer"
+                className="w-full min-h-[44px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] flex items-center gap-3 cursor-pointer"
               >
-                Folder Baru
+                <svg className="w-4 h-4 text-[#5F6368]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                  <path d="M12 11v6M9 14h6" strokeLinecap="round" />
+                </svg>
+                <span>Folder baru</span>
               </button>
+              <div className="my-1 border-t border-[#E5E9F0]" />
               <button
                 type="button"
                 onClick={() => {
                   setMenuOpen(false);
                   onTriggerUploadFiles();
                 }}
-                className="w-full min-h-[44px] px-3 text-left text-sm text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer"
+                className="w-full min-h-[44px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] flex items-center gap-3 cursor-pointer"
               >
-                Upload File
+                <svg className="w-4 h-4 text-[#5F6368]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                <span>Upload file</span>
               </button>
               <button
                 type="button"
@@ -91,9 +104,12 @@ export function Sidebar({
                   setMenuOpen(false);
                   onTriggerUploadZip();
                 }}
-                className="w-full min-h-[44px] px-3 text-left text-sm text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer"
+                className="w-full min-h-[44px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] flex items-center gap-3 cursor-pointer"
               >
-                Import & Ekstrak ZIP
+                <svg className="w-4 h-4 text-[#5F6368]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4" />
+                </svg>
+                <span>Import & ekstrak ZIP</span>
               </button>
             </div>
           ) : null}
@@ -106,12 +122,15 @@ export function Sidebar({
               onSelectSection("drive");
               onCloseDrawer();
             }}
-            className={`w-full min-h-[44px] px-3 rounded-lg text-left text-sm flex items-center gap-2.5 cursor-pointer ${
+            className={`w-full min-h-[44px] px-4 rounded-full text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
               activeSection === "drive"
-                ? "bg-[#EFF6FF] text-[#1A73E8] font-semibold border-l-4 border-[#1A73E8]"
-                : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                ? "bg-[#C2E7FF] text-[#001D35] font-semibold"
+                : "text-[#444746] hover:bg-[#E9EEF6]"
             }`}
           >
+            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" />
+            </svg>
             <span>Drive Saya</span>
           </button>
 
@@ -121,13 +140,17 @@ export function Sidebar({
               onSelectSection("trash");
               onCloseDrawer();
             }}
-            className={`w-full min-h-[44px] px-3 rounded-lg text-left text-sm flex items-center gap-2.5 cursor-pointer ${
+            className={`w-full min-h-[44px] px-4 rounded-full text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
               activeSection === "trash"
-                ? "bg-[#EFF6FF] text-[#1A73E8] font-semibold border-l-4 border-[#1A73E8]"
-                : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                ? "bg-[#C2E7FF] text-[#001D35] font-semibold"
+                : "text-[#444746] hover:bg-[#E9EEF6]"
             }`}
           >
-            <span>Trash</span>
+            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m5 0V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2" />
+            </svg>
+            <span>Sampah</span>
           </button>
         </nav>
       </div>
@@ -138,7 +161,7 @@ export function Sidebar({
 
   return (
     <>
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-[#E2E8F0] bg-white min-h-[calc(100vh-4rem)]">
+      <aside className="hidden lg:block w-64 shrink-0 bg-[#F7F9FC]">
         {content}
       </aside>
 
@@ -149,19 +172,21 @@ export function Sidebar({
             onClick={onCloseDrawer}
             aria-hidden="true"
           />
-          <aside className="relative w-72 max-w-[85vw] h-full bg-white border-r border-[#E2E8F0] shadow-xl z-50">
-            <div className="flex items-center justify-between px-4 h-14 border-b border-[#E2E8F0]">
-              <span className="font-semibold text-sm text-[#0F172A]">Menu Storis</span>
+          <aside className="relative w-72 max-w-[85vw] h-full bg-[#F7F9FC] shadow-xl z-50">
+            <div className="flex items-center justify-between px-4 h-16">
+              <span className="font-semibold text-base text-[#1F1F1F]">Storis</span>
               <button
                 type="button"
                 onClick={onCloseDrawer}
                 aria-label="Tutup menu"
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#475569] hover:text-[#0F172A] cursor-pointer"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-[#444746] hover:bg-[#E1E5EA] cursor-pointer"
               >
-                Tutup
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M18 6 6 18M6 6l12 12" strokeLinecap="round" />
+                </svg>
               </button>
             </div>
-            <div className="h-[calc(100%-3.5rem)]">{content}</div>
+            <div className="h-[calc(100%-4rem)]">{content}</div>
           </aside>
         </div>
       ) : null}

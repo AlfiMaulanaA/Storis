@@ -358,7 +358,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
+    <div className="min-h-screen flex flex-col bg-[#F7F9FC]">
       <TopBar
         searchQuery={searchQuery}
         onSearchChange={(q) => {
@@ -373,7 +373,7 @@ export default function HomePage() {
         onLogout={handleLogout}
       />
 
-      <div className="flex flex-1">
+      <div className="flex flex-1 min-h-0">
         <Sidebar
           activeSection={section}
           onSelectSection={(s) => {
@@ -388,68 +388,70 @@ export default function HomePage() {
           onTriggerUploadZip={() => zipInputRef.current?.click()}
         />
 
-        <main className="flex-1 p-4 sm:p-6 min-w-0">
-          {bannerError ? (
-            <div
-              role="alert"
-              className="mb-4 px-4 py-3 rounded-lg border border-[#F43F5E] bg-[#FFF1F2] text-sm text-[#9F1239] flex items-center justify-between gap-3"
-            >
-              <span>{bannerError}</span>
-              <button
-                type="button"
-                onClick={() => setBannerError("")}
-                className="text-xs font-medium underline cursor-pointer"
+        <main className="flex-1 min-w-0 px-2 sm:px-4 pb-4">
+          <div className="h-full bg-white rounded-2xl p-4 sm:p-6">
+            {bannerError ? (
+              <div
+                role="alert"
+                className="mb-4 px-4 py-3 rounded-xl bg-[#FCE8E6] text-sm text-[#B3261E] flex items-center justify-between gap-3"
               >
-                Tutup
-              </button>
-            </div>
-          ) : null}
+                <span>{bannerError}</span>
+                <button
+                  type="button"
+                  onClick={() => setBannerError("")}
+                  className="text-xs font-medium underline cursor-pointer"
+                >
+                  Tutup
+                </button>
+              </div>
+            ) : null}
 
-          {section === "trash" ? (
-            <TrashView
-              items={trashItems}
-              loading={loading}
-              onRestore={handleRestoreTrash}
-              onDeletePermanent={(id) => handleDeletePermanent(id)}
-              onEmptyTrash={() => handleDeletePermanent()}
-            />
-          ) : (
-            <FileWorkspace
-              currentPath={currentPath}
-              entries={entries}
-              loading={loading}
-              viewMode={viewMode}
-              selectedPaths={selectedPaths}
-              isSearchMode={searchQuery.trim().length > 0}
-              onNavigate={(p) => {
-                setSearchQuery("");
-                setCurrentPath(p);
-              }}
-              onToggleSelect={(p) => {
-                setSelectedPaths((prev) => {
-                  const next = new Set(prev);
-                  if (next.has(p)) next.delete(p);
-                  else next.add(p);
-                  return next;
-                });
-              }}
-              onClearSelection={() => setSelectedPaths(new Set())}
-              onOpenEntry={(entry) => {
-                if (entry.isDir) {
+            {section === "trash" ? (
+              <TrashView
+                items={trashItems}
+                loading={loading}
+                onRestore={handleRestoreTrash}
+                onDeletePermanent={(id) => handleDeletePermanent(id)}
+                onEmptyTrash={() => handleDeletePermanent()}
+              />
+            ) : (
+              <FileWorkspace
+                currentPath={currentPath}
+                entries={entries}
+                loading={loading}
+                viewMode={viewMode}
+                selectedPaths={selectedPaths}
+                isSearchMode={searchQuery.trim().length > 0}
+                onNavigate={(p) => {
                   setSearchQuery("");
-                  setCurrentPath(entry.path);
-                } else {
-                  setPreviewEntry(entry);
-                }
-              }}
-              onRenameEntry={handleRename}
-              onMoveSelected={handleMoveSelected}
-              onDeleteSelected={handleDeleteSelected}
-              onExportZip={handleExportZip}
-              onDropFiles={handleFilesSelected}
-              onTriggerUploadFiles={() => fileInputRef.current?.click()}
-            />
-          )}
+                  setCurrentPath(p);
+                }}
+                onToggleSelect={(p) => {
+                  setSelectedPaths((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(p)) next.delete(p);
+                    else next.add(p);
+                    return next;
+                  });
+                }}
+                onClearSelection={() => setSelectedPaths(new Set())}
+                onOpenEntry={(entry) => {
+                  if (entry.isDir) {
+                    setSearchQuery("");
+                    setCurrentPath(entry.path);
+                  } else {
+                    setPreviewEntry(entry);
+                  }
+                }}
+                onRenameEntry={handleRename}
+                onMoveSelected={handleMoveSelected}
+                onDeleteSelected={handleDeleteSelected}
+                onExportZip={handleExportZip}
+                onDropFiles={handleFilesSelected}
+                onTriggerUploadFiles={() => fileInputRef.current?.click()}
+              />
+            )}
+          </div>
         </main>
       </div>
 

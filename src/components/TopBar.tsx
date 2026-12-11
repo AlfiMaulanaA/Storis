@@ -16,55 +16,102 @@ export function TopBar({
   onLogout: () => void;
 }) {
   return (
-    <header className="h-16 bg-white border-b border-[#E2E8F0] px-3 sm:px-5 flex items-center gap-3 sticky top-0 z-20">
+    <header className="h-16 bg-[#F7F9FC] px-3 sm:px-5 flex items-center gap-3 sticky top-0 z-20">
       <button
         type="button"
         onClick={onOpenDrawer}
         aria-label="Buka menu navigasi"
-        className="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg border border-[#E2E8F0] text-[#0F172A] hover:bg-[#F1F5F9] cursor-pointer"
+        className="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-[#444746] hover:bg-[#E1E5EA] cursor-pointer"
       >
         <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M4 6h16M4 12h16M4 18h16" strokeLinecap="round" />
         </svg>
       </button>
 
-      <div className="flex items-center gap-2 shrink-0">
-        <div className="w-8 h-8 rounded-lg bg-[#1A73E8] text-white flex items-center justify-center font-semibold text-sm">
-          S
-        </div>
-        <span className="font-semibold text-base text-[#0F172A] hidden sm:inline">
+      <div className="flex items-center gap-2.5 shrink-0 lg:w-56">
+        <svg className="w-8 h-8 shrink-0" viewBox="0 0 36 36" fill="none">
+          <rect width="36" height="36" rx="10" fill="#0B57D0" />
+          <path
+            d="M11 13.5C11 12.12 12.12 11 13.5 11H16.5L18.5 13H22.5C23.88 13 25 14.12 25 15.5V22.5C25 23.88 23.88 25 22.5 25H13.5C12.12 25 11 23.88 11 22.5V13.5Z"
+            fill="white"
+          />
+        </svg>
+        <span className="font-semibold text-lg text-[#1F1F1F] tracking-tight hidden sm:inline">
           Storis
         </span>
       </div>
 
-      <div className="flex-1 max-w-xl mx-auto">
-        <label htmlFor="storis-search" className="sr-only">
-          Cari file atau folder
-        </label>
-        <input
-          id="storis-search"
-          type="search"
-          value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Cari di Storis..."
-          className="w-full min-h-[44px] px-3.5 rounded-lg bg-[#F1F5F9] border border-transparent text-sm text-[#0F172A] placeholder-[#64748B] focus:bg-white focus:border-[#1A73E8] focus:outline-none"
-        />
+      <div className="flex-1 max-w-2xl">
+        <div className="relative flex items-center">
+          <svg
+            className="w-4 h-4 text-[#5F6368] absolute left-4 pointer-events-none"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" strokeLinecap="round" />
+          </svg>
+          <label htmlFor="storis-search" className="sr-only">
+            Cari file atau folder
+          </label>
+          <input
+            id="storis-search"
+            type="search"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Telusuri di Storis"
+            className="w-full h-11 pl-11 pr-4 rounded-full bg-[#E9EEF6] text-sm text-[#1F1F1F] placeholder-[#5F6368] transition-all focus:bg-white focus:shadow-md focus:outline-none"
+          />
+        </div>
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
-        <button
-          type="button"
-          onClick={onToggleViewMode}
-          aria-label={viewMode === "grid" ? "Ubah ke tampilan daftar" : "Ubah ke tampilan grid"}
-          className="min-w-[44px] min-h-[44px] px-3 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#0F172A] hover:bg-[#F8FAFC] flex items-center gap-1.5 cursor-pointer"
+      <div className="flex items-center gap-2 shrink-0 ml-auto">
+        <div
+          className="inline-flex rounded-full border border-[#C4C7C5] bg-white overflow-hidden"
+          role="group"
+          aria-label="Mode tampilan"
         >
-          {viewMode === "grid" ? "List" : "Grid"}
-        </button>
+          <button
+            type="button"
+            onClick={() => viewMode !== "list" && onToggleViewMode()}
+            aria-label="Tampilan daftar"
+            aria-pressed={viewMode === "list"}
+            className={`min-w-[44px] h-9 px-3 flex items-center justify-center transition-colors cursor-pointer ${
+              viewMode === "list"
+                ? "bg-[#C2E7FF] text-[#001D35]"
+                : "text-[#444746] hover:bg-[#F0F4F9]"
+            }`}
+          >
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" strokeLinecap="round" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={() => viewMode !== "grid" && onToggleViewMode()}
+            aria-label="Tampilan grid"
+            aria-pressed={viewMode === "grid"}
+            className={`min-w-[44px] h-9 px-3 flex items-center justify-center border-l border-[#C4C7C5] transition-colors cursor-pointer ${
+              viewMode === "grid"
+                ? "bg-[#C2E7FF] text-[#001D35]"
+                : "text-[#444746] hover:bg-[#F0F4F9]"
+            }`}
+          >
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+            </svg>
+          </button>
+        </div>
 
         <button
           type="button"
           onClick={onLogout}
-          className="min-h-[44px] px-3 rounded-lg border border-[#E2E8F0] bg-white text-sm text-[#475569] hover:text-[#0F172A] hover:bg-[#F8FAFC] cursor-pointer"
+          className="min-h-[40px] px-3.5 rounded-full text-sm font-medium text-[#444746] hover:bg-[#E1E5EA] hover:text-[#1F1F1F] transition-colors cursor-pointer"
         >
           Keluar
         </button>
