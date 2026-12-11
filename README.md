@@ -33,7 +33,8 @@ flowchart LR
 ```
 
 - **Direct-to-Disk Storage**: Files and folders live as standard files under `STORIS_DATA_ROOT` (`/data` in Docker), so your data is never locked inside proprietary blobs and can be backed up with `rsync`, `restic`, or `borg`.
-- **SQLite WAL Metadata**: Settings, password overrides, starred paths, trash metadata, upload sessions, share tokens, and audit logs are stored in `STORIS_META_ROOT/storis.db`.
+- **SQLite WAL Metadata**: Settings, password overrides, starred paths, file tags, smart filters, version history, trash metadata, upload sessions, share tokens, dropzone requests, and audit logs are stored in `STORIS_META_ROOT/storis.db`.
+- **Encrypted Vault & Version Snapshots**: AES-256-GCM encrypted vault files (`STORIS_META_ROOT/vault/`) and file version snapshots (`STORIS_META_ROOT/versions/`) live in `STORIS_META_ROOT` so they remain isolated from regular `/data` folder listings.
 
 ---
 
@@ -45,9 +46,21 @@ flowchart LR
 - **Media & Document Previews**: Inline preview modal for images (PNG, JPG, WebP, SVG, GIF), video/audio playback with HTTP Range streaming, PDFs, and text/code files with keyboard navigation (`←` / `→`, `Esc`).
 - **Context Menu & Multi-Select**: 3-dot action menu on every item plus multi-select checkboxes and keyboard shortcuts (`/` to search, `Delete`/`Backspace` to trash, `Esc` to clear selection).
 
-### Search, Filters & Sidebar Navigation
+### Media, Rich Previews & Gallery Lightbox
+- **Rich Text, Markdown, CSV & Code Preview**: Renders `.md` files with formatted headings, lists, blockquotes, links, and code blocks (with a `Rich` / `Raw` toggle), `.csv` files as interactive tables, and code/JSON files with line numbers.
+- **Gallery Lightbox**: View images with `Fit` / `100%` zoom toggle, natural resolution (`W×H`), keyboard navigation (`←` / `→`), and a clickable thumbnail strip of sibling images.
+- **Video, Audio & PDF Streaming**: HTTP Range streaming for video/audio playback and inline PDF viewing.
+
+### Command Palette, Search, Tags & Smart Filters
+- **Command Palette (`Ctrl+K` / `Cmd+K`)**: Instant keyboard-driven search across files/folders and quick actions (New Folder, Open Vault, Dropzone Links, Toggle Dark Mode, Server Status, etc.).
 - **Instant Search & Filtering**: Filter by file type (Folders, Images, Videos, Audio, Documents, Archives), modified date range (Today, Last 7 days, Last 30 days, This year, Custom range), and sort order (Name A–Z/Z–A, Newest/Oldest, Largest/Smallest).
-- **Rich Sidebar**: Quick access to **My Drive**, **All Files**, **Recent**, **Starred**, **Trash**, **Duplicate Files**, **Server Status**, file **Categories**, and expandable root **Folders**.
+- **Tags & Smart Filters**: Assign `#tags` to any file/folder, filter by tag from the sidebar, and save search/filter combinations as one-click **Smart Filters**.
+- **Rich Sidebar**: Quick access to **My Drive**, **All Files**, **Recent**, **Starred**, **Encrypted Vault**, **Upload Requests**, **Duplicate Files**, **Server Status**, **Categories**, **Smart Filters**, **Tags**, expandable **Folders**, plus **Trash** and **Sign out** pinned at the bottom.
+
+### File Version History, Encrypted Vault & Dropzone
+- **File Version History & Rollback**: Automatically snapshots previous file versions (up to 10 per file) whenever a file is edited in-browser, overwritten via upload, or updated via WebDAV `PUT` — with one-click reversible restore.
+- **Encrypted Vault (`AES-256-GCM`)**: Dedicated locked storage protected by a second PIN/passphrase (`scrypt` key derivation per file, 30-minute sliding in-memory unlock session).
+- **Upload Request Links (Dropzone)**: Generate shareable `/drop/<token>` links with optional PIN and expiration so anyone on your LAN can upload files into a target folder without seeing anything else in your Drive (collisions auto-rename).
 
 ### Chunked Uploads & ZIP Import / Export
 - **Resumable 5 MB Chunked Uploads**: Upload large files, entire folders, or drag-and-drop files directly into the workspace with real-time progress tracking.
@@ -91,12 +104,13 @@ flowchart LR
 │   └── screenshots/            # UI preview screenshots
 ├── src/
 │   ├── app/
-│   │   ├── api/                # REST API routes (auth, files, quota, settings, share, trash, uploads, zip)
+│   │   ├── api/                # REST API routes (auth, files, versions, vault, tags, smart-filters, drop, share, trash, uploads, zip)
+│   │   ├── drop/[token]/       # Public LAN upload dropzone page
 │   │   ├── login/page.tsx      # Owner login page
 │   │   ├── share/[token]/      # Public/PIN-protected share download page
 │   │   └── page.tsx            # Main Drive workspace
-│   ├── components/             # UI components (TopBar, Sidebar, FileWorkspace, modals)
-│   ├── lib/                    # Core services (fs-guard, file-service, quota, auth, db, webdav, zip)
+│   ├── components/             # UI components (TopBar, Sidebar, FileWorkspace, RichPreview, Vault, Dropzone, CommandPalette, modals)
+│   ├── lib/                    # Core services (fs-guard, file-service, version, vault, tag, dropzone, quota, auth, db, webdav, zip)
 │   ├── pages/api/webdav/       # WebDAV handler (/api/webdav)
 │   └── middleware.ts           # Edge session verification & route protection
 ├── tests/lib/                  # Vitest unit & integration test suites
@@ -120,6 +134,10 @@ flowchart LR
 | `/api/trash` | `GET`, `POST`, `DELETE` | List trash, restore items, or permanently delete / empty trash |
 | `/api/starred` | `GET`, `POST` | List or toggle starred paths |
 | `/api/share`, `/api/share/[token]` | `GET`, `POST`, `DELETE` | Create/revoke share links & verify PIN / download |
+| `/api/drop`, `/api/drop/[token]` | `GET`, `POST`, `DELETE` | Create/revoke upload request links & receive Dropzone uploads |
+| `/api/versions` | `GET`, `POST`, `DELETE` | List file version snapshots, restore previous version, or delete |
+| `/api/vault`, `/api/vault/[id]` | `GET`, `POST`, `PUT`, `DELETE` | Setup/unlock/lock AES-256-GCM Vault & upload/download/delete items |
+| `/api/tags`, `/api/smart-filters` | `GET`, `POST`, `DELETE` | Manage file `#tags`, filter by tag, and save/delete Smart Filters |
 | `/api/quota`, `/api/settings`, `/api/server/status` | `GET`, `PATCH` | Disk quota stats, quota/retention/password settings, host health |
 | `/api/webdav` | WebDAV | `OPTIONS`, `PROPFIND`, `GET`, `PUT`, `MKCOL`, `DELETE`, `MOVE`, `COPY` |
 
