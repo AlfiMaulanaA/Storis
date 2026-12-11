@@ -26,6 +26,7 @@ import {
 } from "@/components/DialogModal";
 import { MoveDialog } from "@/components/MoveDialog";
 import { SettingsModal } from "@/components/SettingsModal";
+import { DuplicatesModal } from "@/components/DuplicatesModal";
 import { DICT, type Locale } from "@/lib/i18n";
 import { formatBytes, formatDate } from "@/lib/format";
 
@@ -57,6 +58,7 @@ export default function HomePage() {
   const [bannerError, setBannerError] = useState("");
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [newTextFileOpen, setNewTextFileOpen] = useState(false);
+  const [duplicatesOpen, setDuplicatesOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<FileEntry | null>(null);
   const [detailsTarget, setDetailsTarget] = useState<FileEntry | null>(null);
@@ -730,6 +732,7 @@ export default function HomePage() {
             setSection("drive");
             setCurrentPath(folderPath);
           }}
+          onOpenDuplicates={() => setDuplicatesOpen(true)}
           quota={quota}
           drawerOpen={drawerOpen}
           onCloseDrawer={() => setDrawerOpen(false)}
@@ -943,8 +946,41 @@ export default function HomePage() {
 
       <PreviewModal
         entry={previewEntry}
+        hasPrev={
+          previewEntry !== null &&
+          entries.filter((e) => !e.isDir).findIndex((e) => e.path === previewEntry.path) > 0
+        }
+        hasNext={
+          previewEntry !== null &&
+          (() => {
+            const fileList = entries.filter((e) => !e.isDir);
+            const idx = fileList.findIndex((e) => e.path === previewEntry.path);
+            return idx >= 0 && idx < fileList.length - 1;
+          })()
+        }
+        onPrev={() => {
+          if (!previewEntry) return;
+          const fileList = entries.filter((e) => !e.isDir);
+          const idx = fileList.findIndex((e) => e.path === previewEntry.path);
+          if (idx > 0) setPreviewEntry(fileList[idx - 1]);
+        }}
+        onNext={() => {
+          if (!previewEntry) return;
+          const fileList = entries.filter((e) => !e.isDir);
+          const idx = fileList.findIndex((e) => e.path === previewEntry.path);
+          if (idx >= 0 && idx < fileList.length - 1) setPreviewEntry(fileList[idx + 1]);
+        }}
         onClose={() => setPreviewEntry(null)}
         onSaved={refreshCurrentView}
+        t={t}
+      />
+
+      <DuplicatesModal
+        open={duplicatesOpen}
+        onTrashPath={async (p) => {
+          await deletePaths([p]);
+        }}
+        onClose={() => setDuplicatesOpen(false)}
         t={t}
       />
 

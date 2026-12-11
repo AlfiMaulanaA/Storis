@@ -144,4 +144,19 @@ describe("file service and trash lifecycle", () => {
       fs.readFileSync(path.join(dataDir, "Work - Copy/spec.txt"), "utf8")
     ).toBe("abc");
   });
+
+  it("finds identical duplicate files by size and SHA-256 stream hash", async () => {
+    fs.writeFileSync(path.join(dataDir, "a.txt"), "same-content");
+    await createFolder(dataDir, "", "Sub");
+    fs.writeFileSync(path.join(dataDir, "Sub/b.txt"), "same-content");
+    fs.writeFileSync(path.join(dataDir, "unique.txt"), "different-content");
+
+    const { findDuplicateFiles } = await import("@/lib/file-service");
+    const groups = await findDuplicateFiles(dataDir);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].entries.map((e) => e.path).sort()).toEqual([
+      "Sub/b.txt",
+      "a.txt",
+    ]);
+  });
 });

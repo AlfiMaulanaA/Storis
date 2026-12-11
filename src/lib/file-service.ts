@@ -222,6 +222,80 @@ export async function saveTextFile(
   };
 }
 
+export interface DuplicateGroup {
+  hash: string;
+  size: number;
+  entries: FileEntry[];
+}
+
+function hashFileStream(filePath: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash("sha256");
+    const stream = fs.createReadStream(filePath);
+    stream.on("data", (chunk) => hash.update(chunk));
+    stream.on("end", () => resolve(hash.digest("hex")));
+    stream.on("error", reject);
+  });
+}
+
+export async function findDuplicateFiles(
+  dataDir: string
+): Promise<DuplicateGroup[]> {
+  const bySize = new Map<number, Array<{ abs: string; entry: FileEntry }>>();
+
+  async function walk(dir: string) {
+    const items = await fs.promises.readdir(dir, { withFileTypes: true });
+    for (const item of items) {
+      if (isHiddenSystemEntry(item.name) || item.isSymbolicLink()) continue;
+      const full = path.join(dir, item.name);
+      let stat: fs.Stats;
+      try {
+        stat = await fs.promises.lstat(full);
+      } catch {
+        continue;
+      }
+      if (stat.isSymbolicLink()) continue;
+      if (stat.isDirectory()) {
+        await walk(full);
+        continue;
+      }
+      if (stat.size <= 0) continue;
+      const entry: FileEntry = {
+        name: item.name,
+        path: toRelPosix(dataDir, full),
+        isDir: false,
+        size: stat.size,
+        updatedAt: stat.mtimeMs,
+        mimeType: guessMimeType(item.name),
+      };
+      const list = bySize.get(stat.size) || [];
+      list.push({ abs: full, entry });
+      bySize.set(stat.size, list);
+    }
+  }
+
+  await walk(dataDir);
+
+  const groups: DuplicateGroup[] = [];
+  for (const [size, candidates] of bySize.entries()) {
+    if (candidates.length < 2) continue;
+    const byHash = new Map<string, FileEntry[]>();
+    for (const c of candidates) {
+      const h = await hashFileStream(c.abs);
+      const list = byHash.get(h) || [];
+      list.push(c.entry);
+      byHash.set(h, list);
+    }
+    for (const [hash, entries] of byHash.entries()) {
+      if (entries.length >= 2) {
+        groups.push({ hash, size, entries });
+      }
+    }
+  }
+
+  return groups.sort((a, b) => b.size - a.size);
+}
+
 export async function createFolder(
   dataDir: string,
   relParent: string,

@@ -7,11 +7,19 @@ import { formatBytes } from "@/lib/format";
 
 export function PreviewModal({
   entry,
+  hasPrev,
+  hasNext,
+  onPrev,
+  onNext,
   onClose,
   onSaved,
   t,
 }: {
   entry: FileEntry | null;
+  hasPrev?: boolean;
+  hasNext?: boolean;
+  onPrev?: () => void;
+  onNext?: () => void;
   onClose: () => void;
   onSaved?: () => Promise<void> | void;
   t: Messages;
@@ -45,11 +53,16 @@ export function PreviewModal({
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape" && entry) onClose();
+      if (!entry) return;
+      if (e.key === "Escape") onClose();
+      if (!editing) {
+        if (e.key === "ArrowLeft" && hasPrev && onPrev) onPrev();
+        if (e.key === "ArrowRight" && hasNext && onNext) onNext();
+      }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [entry, onClose]);
+  }, [entry, editing, hasPrev, hasNext, onPrev, onNext, onClose]);
 
   if (!entry) return null;
 
@@ -101,6 +114,28 @@ export function PreviewModal({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {hasPrev ? (
+              <button
+                type="button"
+                onClick={onPrev}
+                aria-label={t.prevItem}
+                title={t.prevItem}
+                className="min-w-[36px] min-h-[36px] px-2.5 rounded-full border border-[#E5E9F0] text-sm text-[#444746] hover:bg-[#F0F4F9] cursor-pointer"
+              >
+                ←
+              </button>
+            ) : null}
+            {hasNext ? (
+              <button
+                type="button"
+                onClick={onNext}
+                aria-label={t.nextItem}
+                title={t.nextItem}
+                className="min-w-[36px] min-h-[36px] px-2.5 rounded-full border border-[#E5E9F0] text-sm text-[#444746] hover:bg-[#F0F4F9] cursor-pointer"
+              >
+                →
+              </button>
+            ) : null}
             {saveMsg ? (
               <span className="text-xs text-[#137333] font-medium">{saveMsg}</span>
             ) : null}

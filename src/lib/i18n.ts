@@ -35,6 +35,11 @@ export interface Messages {
   uploadFolder: string;
   importZip: string;
   duplicate: string;
+  duplicatesTitle: string;
+  duplicatesEmpty: string;
+  scanningDuplicates: string;
+  prevItem: string;
+  nextItem: string;
   myDrive: string;
   allFiles: string;
   recent: string;
@@ -201,6 +206,11 @@ export const DICT: Record<Locale, Messages> = {
     uploadFolder: "Upload folder",
     importZip: "Import & extract ZIP",
     duplicate: "Make a copy",
+    duplicatesTitle: "Duplicate files",
+    duplicatesEmpty: "No duplicate files found.",
+    scanningDuplicates: "Scanning files...",
+    prevItem: "Previous",
+    nextItem: "Next",
     myDrive: "My Drive",
     allFiles: "All Files",
     recent: "Recent",
@@ -367,6 +377,11 @@ export const DICT: Record<Locale, Messages> = {
     uploadFolder: "Upload folder",
     importZip: "Import & ekstrak ZIP",
     duplicate: "Duplikat",
+    duplicatesTitle: "File duplikat",
+    duplicatesEmpty: "Tidak ditemukan file duplikat.",
+    scanningDuplicates: "Memindai file...",
+    prevItem: "Sebelumnya",
+    nextItem: "Berikutnya",
     myDrive: "Drive Saya",
     allFiles: "Semua File",
     recent: "Terbaru",
