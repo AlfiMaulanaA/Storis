@@ -47,6 +47,7 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [locale, setLocale] = useState<Locale>("en");
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<FileTypeFilter>("all");
@@ -197,12 +198,24 @@ export default function HomePage() {
   useEffect(() => {
     const saved = window.localStorage.getItem("storis_locale");
     if (saved === "en" || saved === "id") setLocale(saved);
+    const savedTheme = window.localStorage.getItem("storis_theme");
+    if (savedTheme === "dark" || savedTheme === "light") {
+      setTheme(savedTheme);
+      document.documentElement.classList.toggle("dark", savedTheme === "dark");
+    }
   }, []);
 
   function toggleLocale() {
     const next: Locale = locale === "en" ? "id" : "en";
     setLocale(next);
     window.localStorage.setItem("storis_locale", next);
+  }
+
+  function toggleTheme() {
+    const next = theme === "light" ? "dark" : "light";
+    setTheme(next);
+    window.localStorage.setItem("storis_theme", next);
+    document.documentElement.classList.toggle("dark", next === "dark");
   }
 
   const t = DICT[locale];
@@ -690,7 +703,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F9FC]">
+    <div className="min-h-screen flex flex-col bg-[#F7F9FC] dark:bg-[#0B1120] transition-colors">
       <TopBar
         searchQuery={searchQuery}
         onSearchChange={(q) => {
@@ -703,6 +716,8 @@ export default function HomePage() {
         }
         locale={locale}
         onToggleLocale={toggleLocale}
+        theme={theme}
+        onToggleTheme={toggleTheme}
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenDrawer={() => setDrawerOpen(true)}
         onLogout={handleLogout}
@@ -750,11 +765,11 @@ export default function HomePage() {
         />
 
         <main className="flex-1 min-w-0 px-2 sm:px-4 pb-4">
-          <div className="h-full bg-white rounded-2xl p-4 sm:p-6">
+          <div className="h-full bg-white dark:bg-[#111827] rounded-2xl p-4 sm:p-6">
             {bannerError ? (
               <div
                 role="alert"
-                className="mb-4 px-4 py-3 rounded-xl bg-[#FCE8E6] text-sm text-[#B3261E] flex items-center justify-between gap-3"
+                className="mb-4 px-4 py-3 rounded-xl bg-[#FCE8E6] dark:bg-[#7F1D1D]/40 text-sm text-[#B3261E] dark:text-[#FCA5A5] flex items-center justify-between gap-3"
               >
                 <span>{bannerError}</span>
                 <button

@@ -9,6 +9,8 @@ export function TopBar({
   onToggleViewMode,
   locale,
   onToggleLocale,
+  theme,
+  onToggleTheme,
   onOpenSettings,
   onOpenDrawer,
   onLogout,
@@ -20,18 +22,20 @@ export function TopBar({
   onToggleViewMode: () => void;
   locale: Locale;
   onToggleLocale: () => void;
+  theme: "light" | "dark";
+  onToggleTheme: () => void;
   onOpenSettings: () => void;
   onOpenDrawer: () => void;
   onLogout: () => void;
   t: Messages;
 }) {
   return (
-    <header className="h-16 bg-[#F7F9FC] px-3 sm:px-5 flex items-center gap-3 sticky top-0 z-20">
+    <header className="h-16 bg-[#F7F9FC] dark:bg-[#0B1120] px-3 sm:px-5 flex items-center gap-2 sm:gap-3 sticky top-0 z-20">
       <button
         type="button"
         onClick={onOpenDrawer}
         aria-label={t.openMenu}
-        className="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-[#444746] hover:bg-[#E1E5EA] cursor-pointer"
+        className="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-[#444746] dark:text-[#CBD5E1] hover:bg-[#E1E5EA] dark:hover:bg-[#1E293B] cursor-pointer"
       >
         <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M4 6h16M4 12h16M4 18h16" strokeLinecap="round" />
@@ -46,7 +50,7 @@ export function TopBar({
             fill="white"
           />
         </svg>
-        <span className="font-semibold text-lg text-[#1F1F1F] tracking-tight hidden sm:inline">
+        <span className="font-semibold text-lg text-[#1F1F1F] dark:text-[#F1F5F9] tracking-tight hidden sm:inline">
           Storis
         </span>
       </div>
@@ -54,7 +58,7 @@ export function TopBar({
       <div className="flex-1 max-w-2xl">
         <div className="relative flex items-center">
           <svg
-            className="w-4 h-4 text-[#5F6368] absolute left-4 pointer-events-none"
+            className="w-4 h-4 text-[#5F6368] dark:text-[#94A3B8] absolute left-4 pointer-events-none"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -72,14 +76,14 @@ export function TopBar({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t.searchPlaceholder}
-            className="w-full h-11 pl-11 pr-4 rounded-full bg-[#E9EEF6] text-sm text-[#1F1F1F] placeholder-[#5F6368] transition-all focus:bg-white focus:shadow-md focus:outline-none"
+            className="w-full h-11 pl-11 pr-4 rounded-full bg-[#E9EEF6] dark:bg-[#1E293B] text-sm text-[#1F1F1F] dark:text-[#F1F5F9] placeholder-[#5F6368] dark:placeholder-[#94A3B8] transition-all focus:bg-white dark:focus:bg-[#0F172A] focus:shadow-md focus:outline-none"
           />
         </div>
       </div>
 
-      <div className="flex items-center gap-2 shrink-0 ml-auto">
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
         <div
-          className="inline-flex rounded-full border border-[#C4C7C5] bg-white overflow-hidden"
+          className="inline-flex rounded-full border border-[#C4C7C5] dark:border-[#334155] bg-white dark:bg-[#1E293B] overflow-hidden"
           role="group"
           aria-label="View mode"
         >
@@ -88,10 +92,10 @@ export function TopBar({
             onClick={() => viewMode !== "list" && onToggleViewMode()}
             aria-label={t.listView}
             aria-pressed={viewMode === "list"}
-            className={`min-w-[44px] h-9 px-3 flex items-center justify-center transition-colors cursor-pointer ${
+            className={`min-w-[40px] h-9 px-2.5 flex items-center justify-center transition-colors cursor-pointer ${
               viewMode === "list"
-                ? "bg-[#C2E7FF] text-[#001D35]"
-                : "text-[#444746] hover:bg-[#F0F4F9]"
+                ? "bg-[#C2E7FF] dark:bg-[#1D4ED8] text-[#001D35] dark:text-white"
+                : "text-[#444746] dark:text-[#CBD5E1] hover:bg-[#F0F4F9] dark:hover:bg-[#334155]"
             }`}
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -103,10 +107,10 @@ export function TopBar({
             onClick={() => viewMode !== "grid" && onToggleViewMode()}
             aria-label={t.gridView}
             aria-pressed={viewMode === "grid"}
-            className={`min-w-[44px] h-9 px-3 flex items-center justify-center border-l border-[#C4C7C5] transition-colors cursor-pointer ${
+            className={`min-w-[40px] h-9 px-2.5 flex items-center justify-center border-l border-[#C4C7C5] dark:border-[#334155] transition-colors cursor-pointer ${
               viewMode === "grid"
-                ? "bg-[#C2E7FF] text-[#001D35]"
-                : "text-[#444746] hover:bg-[#F0F4F9]"
+                ? "bg-[#C2E7FF] dark:bg-[#1D4ED8] text-[#001D35] dark:text-white"
+                : "text-[#444746] dark:text-[#CBD5E1] hover:bg-[#F0F4F9] dark:hover:bg-[#334155]"
             }`}
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -120,9 +124,28 @@ export function TopBar({
 
         <button
           type="button"
+          onClick={onToggleTheme}
+          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          title={theme === "dark" ? "Light mode" : "Dark mode"}
+          className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-full border border-[#C4C7C5] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-[#444746] dark:text-[#CBD5E1] hover:bg-[#F0F4F9] dark:hover:bg-[#334155] cursor-pointer"
+        >
+          {theme === "dark" ? (
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" strokeLinecap="round" />
+            </svg>
+          ) : (
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          )}
+        </button>
+
+        <button
+          type="button"
           onClick={onToggleLocale}
           aria-label="Switch language"
-          className="min-h-[36px] px-3 rounded-full border border-[#C4C7C5] bg-white text-xs font-semibold text-[#444746] hover:bg-[#F0F4F9] cursor-pointer"
+          className="min-h-[36px] px-3 rounded-full border border-[#C4C7C5] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-xs font-semibold text-[#444746] dark:text-[#CBD5E1] hover:bg-[#F0F4F9] dark:hover:bg-[#334155] cursor-pointer"
         >
           {locale === "en" ? "EN" : "ID"}
         </button>
@@ -132,7 +155,7 @@ export function TopBar({
           onClick={onOpenSettings}
           aria-label={t.settings}
           title={t.settings}
-          className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full text-[#444746] hover:bg-[#E1E5EA] hover:text-[#1F1F1F] transition-colors cursor-pointer"
+          className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full text-[#444746] dark:text-[#CBD5E1] hover:bg-[#E1E5EA] dark:hover:bg-[#1E293B] transition-colors cursor-pointer"
         >
           <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="12" cy="12" r="3" />
@@ -143,7 +166,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onLogout}
-          className="min-h-[40px] px-3.5 rounded-full text-sm font-medium text-[#444746] hover:bg-[#E1E5EA] hover:text-[#1F1F1F] transition-colors cursor-pointer"
+          className="min-h-[40px] px-3.5 rounded-full text-sm font-medium text-[#444746] dark:text-[#CBD5E1] hover:bg-[#E1E5EA] dark:hover:bg-[#1E293B] transition-colors cursor-pointer"
         >
           {t.signOut}
         </button>

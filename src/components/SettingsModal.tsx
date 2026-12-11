@@ -109,28 +109,28 @@ export function SettingsModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-2xl p-6 relative z-[101]"
+        className="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white dark:bg-[#111827] border border-transparent dark:border-[#1E293B] rounded-2xl shadow-2xl p-6 relative z-[101]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between pb-4 border-b border-[#E5E9F0]">
-          <h2 className="text-lg font-semibold text-[#1F1F1F]">{t.settings}</h2>
+        <div className="flex items-center justify-between pb-4 border-b border-[#E5E9F0] dark:border-[#1E293B]">
+          <h2 className="text-lg font-semibold text-[#1F1F1F] dark:text-[#F1F5F9]">{t.settings}</h2>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[36px] px-3 rounded-full text-sm font-medium text-[#444746] hover:bg-[#F0F4F9] cursor-pointer"
+            className="min-h-[36px] px-3 rounded-full text-sm font-medium text-[#444746] dark:text-[#CBD5E1] hover:bg-[#F0F4F9] dark:hover:bg-[#1E293B] cursor-pointer"
           >
             {t.close}
           </button>
         </div>
 
-        <form onSubmit={handleSaveQuota} className="mt-5 space-y-3 pb-6 border-b border-[#E5E9F0]">
+        <form onSubmit={handleSaveQuota} className="mt-5 space-y-3 pb-6 border-b border-[#E5E9F0] dark:border-[#1E293B]">
           <div>
-            <h3 className="text-sm font-medium text-[#1F1F1F]">{t.quotaCapTitle}</h3>
-            <p className="text-xs text-[#5F6368] mt-0.5">{t.quotaCapDesc}</p>
+            <h3 className="text-sm font-medium text-[#1F1F1F] dark:text-[#F1F5F9]">{t.quotaCapTitle}</h3>
+            <p className="text-xs text-[#5F6368] dark:text-[#94A3B8] mt-0.5">{t.quotaCapDesc}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <label htmlFor="quota-percent" className="text-xs font-medium text-[#444746]">
+            <label htmlFor="quota-percent" className="text-xs font-medium text-[#444746] dark:text-[#CBD5E1]">
               {t.quotaCapLabel}
             </label>
             <input
@@ -140,19 +140,19 @@ export function SettingsModal({
               max={100}
               value={quotaPercent}
               onChange={(e) => setQuotaPercent(Number(e.target.value))}
-              className="w-24 min-h-[42px] px-3 rounded-xl border border-[#747775] text-sm text-[#1F1F1F] tabular-nums focus:outline-none focus:border-[#0B57D0]"
+              className="w-24 min-h-[42px] px-3 rounded-xl border border-[#747775] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-sm text-[#1F1F1F] dark:text-[#F1F5F9] tabular-nums focus:outline-none focus:border-[#0B57D0] dark:focus:border-[#60A5FA]"
             />
             <button
               type="button"
               onClick={() => setQuotaPercent(80)}
-              className="min-h-[36px] px-3 rounded-full bg-[#F0F4F9] text-xs font-medium text-[#1F1F1F] hover:bg-[#E1E5EA] cursor-pointer"
+              className="min-h-[36px] px-3 rounded-full bg-[#F0F4F9] dark:bg-[#1E293B] text-xs font-medium text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#E1E5EA] dark:hover:bg-[#334155] cursor-pointer"
             >
               80%
             </button>
             <button
               type="button"
               onClick={() => setQuotaPercent(100)}
-              className="min-h-[36px] px-3 rounded-full bg-[#F0F4F9] text-xs font-medium text-[#1F1F1F] hover:bg-[#E1E5EA] cursor-pointer"
+              className="min-h-[36px] px-3 rounded-full bg-[#F0F4F9] dark:bg-[#1E293B] text-xs font-medium text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#E1E5EA] dark:hover:bg-[#334155] cursor-pointer"
             >
               100%
             </button>
@@ -160,17 +160,17 @@ export function SettingsModal({
 
           <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h4 className="text-xs font-medium text-[#1F1F1F]">
+              <h4 className="text-xs font-medium text-[#1F1F1F] dark:text-[#F1F5F9]">
                 {t.trashRetentionTitle}
               </h4>
-              <p className="text-[11px] text-[#5F6368]">
+              <p className="text-[11px] text-[#5F6368] dark:text-[#94A3B8]">
                 {t.trashRetentionDesc}
               </p>
             </div>
             <select
               value={trashRetentionDays}
               onChange={(e) => setTrashRetentionDays(Number(e.target.value))}
-              className="h-9 px-3 rounded-xl border border-[#747775] bg-white text-xs text-[#1F1F1F]"
+              className="h-9 px-3 rounded-xl border border-[#747775] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-xs text-[#1F1F1F] dark:text-[#F1F5F9]"
             >
               <option value={0}>{t.retentionNever}</option>
               <option value={7}>{t.retentionDays(7)}</option>
@@ -183,21 +183,21 @@ export function SettingsModal({
           <div className="flex justify-end">
             <button
               type="submit"
-              className="min-h-[40px] px-4 rounded-full bg-[#0B57D0] text-white text-xs font-medium hover:bg-[#0842A0] cursor-pointer"
+              className="min-h-[40px] px-4 rounded-full bg-[#0B57D0] dark:bg-[#2563EB] text-white text-xs font-medium hover:bg-[#0842A0] dark:hover:bg-[#1D4ED8] cursor-pointer"
             >
               {t.saveQuotaBtn}
             </button>
           </div>
 
-          {quotaErr ? <p className="text-xs text-[#B3261E]">{quotaErr}</p> : null}
-          {quotaMsg ? <p className="text-xs text-[#137333]">{quotaMsg}</p> : null}
+          {quotaErr ? <p className="text-xs text-[#B3261E] dark:text-[#F87171]">{quotaErr}</p> : null}
+          {quotaMsg ? <p className="text-xs text-[#137333] dark:text-[#4ADE80]">{quotaMsg}</p> : null}
         </form>
 
         <form onSubmit={handleUpdatePassword} className="mt-5 space-y-3">
-          <h3 className="text-sm font-medium text-[#1F1F1F]">{t.changePasswordTitle}</h3>
+          <h3 className="text-sm font-medium text-[#1F1F1F] dark:text-[#F1F5F9]">{t.changePasswordTitle}</h3>
 
           <div>
-            <label htmlFor="cur-pass" className="block text-xs font-medium text-[#444746] mb-1">
+            <label htmlFor="cur-pass" className="block text-xs font-medium text-[#444746] dark:text-[#CBD5E1] mb-1">
               {t.currentPasswordLabel}
             </label>
             <input
@@ -206,13 +206,13 @@ export function SettingsModal({
               required
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              className="w-full min-h-[42px] px-3 rounded-xl border border-[#747775] text-sm text-[#1F1F1F] focus:outline-none focus:border-[#0B57D0]"
+              className="w-full min-h-[42px] px-3 rounded-xl border border-[#747775] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-sm text-[#1F1F1F] dark:text-[#F1F5F9] focus:outline-none focus:border-[#0B57D0] dark:focus:border-[#60A5FA]"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor="new-pass" className="block text-xs font-medium text-[#444746] mb-1">
+              <label htmlFor="new-pass" className="block text-xs font-medium text-[#444746] dark:text-[#CBD5E1] mb-1">
                 {t.newPasswordLabel}
               </label>
               <input
@@ -222,12 +222,12 @@ export function SettingsModal({
                 minLength={4}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full min-h-[42px] px-3 rounded-xl border border-[#747775] text-sm text-[#1F1F1F] focus:outline-none focus:border-[#0B57D0]"
+                className="w-full min-h-[42px] px-3 rounded-xl border border-[#747775] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-sm text-[#1F1F1F] dark:text-[#F1F5F9] focus:outline-none focus:border-[#0B57D0] dark:focus:border-[#60A5FA]"
               />
             </div>
 
             <div>
-              <label htmlFor="confirm-pass" className="block text-xs font-medium text-[#444746] mb-1">
+              <label htmlFor="confirm-pass" className="block text-xs font-medium text-[#444746] dark:text-[#CBD5E1] mb-1">
                 {t.confirmPasswordLabel}
               </label>
               <input
@@ -237,28 +237,28 @@ export function SettingsModal({
                 minLength={4}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full min-h-[42px] px-3 rounded-xl border border-[#747775] text-sm text-[#1F1F1F] focus:outline-none focus:border-[#0B57D0]"
+                className="w-full min-h-[42px] px-3 rounded-xl border border-[#747775] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-sm text-[#1F1F1F] dark:text-[#F1F5F9] focus:outline-none focus:border-[#0B57D0] dark:focus:border-[#60A5FA]"
               />
             </div>
           </div>
 
-          {passErr ? <p className="text-xs text-[#B3261E]">{passErr}</p> : null}
-          {passMsg ? <p className="text-xs text-[#137333]">{passMsg}</p> : null}
+          {passErr ? <p className="text-xs text-[#B3261E] dark:text-[#F87171]">{passErr}</p> : null}
+          {passMsg ? <p className="text-xs text-[#137333] dark:text-[#4ADE80]">{passMsg}</p> : null}
 
           <div className="pt-1 flex justify-end">
             <button
               type="submit"
-              className="min-h-[40px] px-5 rounded-full bg-[#0B57D0] text-white text-xs font-medium hover:bg-[#0842A0] cursor-pointer"
+              className="min-h-[40px] px-5 rounded-full bg-[#0B57D0] dark:bg-[#2563EB] text-white text-xs font-medium hover:bg-[#0842A0] dark:hover:bg-[#1D4ED8] cursor-pointer"
             >
               {t.updatePasswordBtn}
             </button>
           </div>
         </form>
 
-        <div className="mt-6 pt-5 border-t border-[#E5E9F0]">
-          <h3 className="text-sm font-medium text-[#1F1F1F]">{t.webdavTitle}</h3>
-          <p className="text-xs text-[#5F6368] mt-0.5">{t.webdavDesc}</p>
-          <code className="mt-2 block px-3 py-2 rounded-xl bg-[#F7F9FC] border border-[#E5E9F0] text-xs text-[#1F1F1F] font-mono break-all">
+        <div className="mt-6 pt-5 border-t border-[#E5E9F0] dark:border-[#1E293B]">
+          <h3 className="text-sm font-medium text-[#1F1F1F] dark:text-[#F1F5F9]">{t.webdavTitle}</h3>
+          <p className="text-xs text-[#5F6368] dark:text-[#94A3B8] mt-0.5">{t.webdavDesc}</p>
+          <code className="mt-2 block px-3 py-2 rounded-xl bg-[#F7F9FC] dark:bg-[#1E293B] border border-[#E5E9F0] dark:border-[#334155] text-xs text-[#1F1F1F] dark:text-[#F1F5F9] font-mono break-all">
             {typeof window !== "undefined"
               ? `${window.location.origin}/api/webdav`
               : "/api/webdav"}

@@ -74,42 +74,42 @@ export function MoveDialog({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 relative z-[101]"
+        className="w-full max-w-md bg-white dark:bg-[#111827] border border-transparent dark:border-[#1E293B] rounded-2xl shadow-2xl p-6 relative z-[101]"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="text-lg font-medium text-[#1F1F1F]">
+        <h2 className="text-lg font-medium text-[#1F1F1F] dark:text-[#F1F5F9]">
           {t.moveTitle(itemCount)}
         </h2>
 
-        <div className="mt-3 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#F0F4F9] text-xs">
-          <span className="font-medium text-[#1F1F1F] truncate">
+        <div className="mt-3 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#F0F4F9] dark:bg-[#1E293B] text-xs">
+          <span className="font-medium text-[#1F1F1F] dark:text-[#F1F5F9] truncate">
             /{browseDir || t.myDrive}
           </span>
           {browseDir ? (
             <button
               type="button"
               onClick={() => setBrowseDir(parentDir)}
-              className="shrink-0 px-2.5 py-1 rounded-full bg-white text-[#0B57D0] font-medium hover:bg-[#E8F0FE] cursor-pointer"
+              className="shrink-0 px-2.5 py-1 rounded-full bg-white dark:bg-[#0F172A] text-[#0B57D0] dark:text-[#60A5FA] font-medium hover:bg-[#E8F0FE] dark:hover:bg-[#334155] cursor-pointer"
             >
               {t.upFolder}
             </button>
           ) : null}
         </div>
 
-        <div className="mt-3 border border-[#E5E9F0] rounded-xl h-56 overflow-y-auto divide-y divide-[#E5E9F0]">
+        <div className="mt-3 border border-[#E5E9F0] dark:border-[#1E293B] rounded-xl h-56 overflow-y-auto divide-y divide-[#E5E9F0] dark:divide-[#1E293B]">
           {loading ? (
-            <p className="p-4 text-xs text-[#5F6368]">{t.loadingFolder}</p>
+            <p className="p-4 text-xs text-[#5F6368] dark:text-[#94A3B8]">{t.loadingFolder}</p>
           ) : folders.length === 0 ? (
-            <p className="p-4 text-xs text-[#5F6368]">{t.noSubfolders}</p>
+            <p className="p-4 text-xs text-[#5F6368] dark:text-[#94A3B8]">{t.noSubfolders}</p>
           ) : (
             folders.map((folder) => (
               <button
                 key={folder.path}
                 type="button"
                 onClick={() => setBrowseDir(folder.path)}
-                className="w-full min-h-[44px] px-3.5 flex items-center gap-2.5 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] cursor-pointer"
+                className="w-full min-h-[44px] px-3.5 flex items-center gap-2.5 text-left text-sm text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#F0F4F9] dark:hover:bg-[#1E293B] cursor-pointer"
               >
-                <svg className="w-4 h-4 text-[#5F6368] shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                <svg className="w-4 h-4 text-[#5F6368] dark:text-[#94A3B8] shrink-0" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" />
                 </svg>
                 <span className="truncate">{folder.name}</span>
@@ -122,7 +122,7 @@ export function MoveDialog({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[42px] px-4 rounded-full text-sm font-medium text-[#444746] hover:bg-[#F0F4F9] cursor-pointer"
+            className="min-h-[42px] px-4 rounded-full text-sm font-medium text-[#444746] dark:text-[#CBD5E1] hover:bg-[#F0F4F9] dark:hover:bg-[#1E293B] cursor-pointer"
           >
             {t.cancel}
           </button>
@@ -132,7 +132,7 @@ export function MoveDialog({
               void onMove(browseDir);
               onClose();
             }}
-            className="min-h-[42px] px-5 rounded-full bg-[#0B57D0] text-white text-sm font-medium hover:bg-[#0842A0] cursor-pointer"
+            className="min-h-[42px] px-5 rounded-full bg-[#0B57D0] dark:bg-[#2563EB] text-white text-sm font-medium hover:bg-[#0842A0] dark:hover:bg-[#1D4ED8] cursor-pointer"
           >
             {t.moveHereBtn}
           </button>

@@ -65,19 +65,19 @@ export function FormDialog({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 relative z-[101]"
+        className="w-full max-w-md bg-white dark:bg-[#111827] border border-transparent dark:border-[#1E293B] rounded-2xl shadow-2xl p-6 relative z-[101]"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="text-lg font-medium text-[#1F1F1F]">{title}</h2>
+        <h2 className="text-lg font-medium text-[#1F1F1F] dark:text-[#F1F5F9]">{title}</h2>
         {description ? (
-          <p className="mt-1 text-sm text-[#5F6368]">{description}</p>
+          <p className="mt-1 text-sm text-[#5F6368] dark:text-[#94A3B8]">{description}</p>
         ) : null}
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-5">
           <div>
             <label
               htmlFor="dialog-form-input"
-              className="block text-xs font-medium text-[#444746] mb-1.5"
+              className="block text-xs font-medium text-[#444746] dark:text-[#CBD5E1] mb-1.5"
             >
               {label}
             </label>
@@ -89,7 +89,7 @@ export function FormDialog({
               value={value}
               onChange={(e) => setValue(e.target.value)}
               placeholder={placeholder}
-              className="w-full min-h-[46px] px-3.5 rounded-xl border border-[#747775] bg-white text-sm text-[#1F1F1F] focus:outline-none focus:border-[#0B57D0] focus:ring-2 focus:ring-[#0B57D0]/20"
+              className="w-full min-h-[46px] px-3.5 rounded-xl border border-[#747775] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-sm text-[#1F1F1F] dark:text-[#F1F5F9] focus:outline-none focus:border-[#0B57D0] dark:focus:border-[#60A5FA] focus:ring-2 focus:ring-[#0B57D0]/20"
             />
           </div>
 
@@ -97,14 +97,14 @@ export function FormDialog({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[42px] px-4 rounded-full text-sm font-medium text-[#0B57D0] hover:bg-[#E8F0FE] cursor-pointer"
+              className="min-h-[42px] px-4 rounded-full text-sm font-medium text-[#0B57D0] dark:text-[#60A5FA] hover:bg-[#E8F0FE] dark:hover:bg-[#1E293B] cursor-pointer"
             >
               {cancelLabel}
             </button>
             <button
               type="submit"
               disabled={!allowEmpty && !value.trim()}
-              className="min-h-[42px] px-5 rounded-full bg-[#0B57D0] text-white text-sm font-medium hover:bg-[#0842A0] disabled:opacity-50 cursor-pointer"
+              className="min-h-[42px] px-5 rounded-full bg-[#0B57D0] dark:bg-[#2563EB] text-white text-sm font-medium hover:bg-[#0842A0] dark:hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer"
             >
               {submitLabel}
             </button>
@@ -154,17 +154,17 @@ export function ConfirmDialog({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 relative z-[101]"
+        className="w-full max-w-md bg-white dark:bg-[#111827] border border-transparent dark:border-[#1E293B] rounded-2xl shadow-2xl p-6 relative z-[101]"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="text-lg font-medium text-[#1F1F1F]">{title}</h2>
-        <p className="mt-2 text-sm text-[#5F6368]">{message}</p>
+        <h2 className="text-lg font-medium text-[#1F1F1F] dark:text-[#F1F5F9]">{title}</h2>
+        <p className="mt-2 text-sm text-[#5F6368] dark:text-[#94A3B8]">{message}</p>
 
         <div className="mt-6 flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[42px] px-4 rounded-full text-sm font-medium text-[#444746] hover:bg-[#F0F4F9] cursor-pointer"
+            className="min-h-[42px] px-4 rounded-full text-sm font-medium text-[#444746] dark:text-[#CBD5E1] hover:bg-[#F0F4F9] dark:hover:bg-[#1E293B] cursor-pointer"
           >
             {cancelLabel}
           </button>
@@ -221,15 +221,15 @@ export function DetailsDialog({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 relative z-[101]"
+        className="w-full max-w-md bg-white dark:bg-[#111827] border border-transparent dark:border-[#1E293B] rounded-2xl shadow-2xl p-6 relative z-[101]"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="text-lg font-medium text-[#1F1F1F]">{title}</h2>
+        <h2 className="text-lg font-medium text-[#1F1F1F] dark:text-[#F1F5F9]">{title}</h2>
         <dl className="mt-4 space-y-3 text-sm">
           {rows.map((r) => (
-            <div key={r.label} className="border-b border-[#E5E9F0] pb-2">
-              <dt className="text-xs font-medium text-[#5F6368]">{r.label}</dt>
-              <dd className="mt-0.5 text-[#1F1F1F] break-all tabular-nums">
+            <div key={r.label} className="border-b border-[#E5E9F0] dark:border-[#1E293B] pb-2">
+              <dt className="text-xs font-medium text-[#5F6368] dark:text-[#94A3B8]">{r.label}</dt>
+              <dd className="mt-0.5 text-[#1F1F1F] dark:text-[#F1F5F9] break-all tabular-nums">
                 {r.value}
               </dd>
             </div>
@@ -239,7 +239,7 @@ export function DetailsDialog({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[40px] px-5 rounded-full bg-[#0B57D0] text-white text-sm font-medium hover:bg-[#0842A0] cursor-pointer"
+            className="min-h-[40px] px-5 rounded-full bg-[#0B57D0] dark:bg-[#2563EB] text-white text-sm font-medium hover:bg-[#0842A0] dark:hover:bg-[#1D4ED8] cursor-pointer"
           >
             {closeLabel}
           </button>

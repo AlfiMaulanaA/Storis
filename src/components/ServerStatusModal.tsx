@@ -75,56 +75,56 @@ export function ServerStatusModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl max-h-[88vh] flex flex-col bg-white rounded-2xl shadow-2xl p-6 relative z-[101]"
+        className="w-full max-w-3xl max-h-[88vh] flex flex-col bg-white dark:bg-[#111827] border border-transparent dark:border-[#1E293B] rounded-2xl shadow-2xl p-6 relative z-[101]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between pb-4 border-b border-[#E5E9F0]">
-          <h2 className="text-lg font-semibold text-[#1F1F1F]">
+        <div className="flex items-center justify-between pb-4 border-b border-[#E5E9F0] dark:border-[#1E293B]">
+          <h2 className="text-lg font-semibold text-[#1F1F1F] dark:text-[#F1F5F9]">
             {t.serverStatusTitle}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[36px] px-3 rounded-full text-sm font-medium text-[#444746] hover:bg-[#F0F4F9] cursor-pointer"
+            className="min-h-[36px] px-3 rounded-full text-sm font-medium text-[#444746] dark:text-[#CBD5E1] hover:bg-[#F0F4F9] dark:hover:bg-[#1E293B] cursor-pointer"
           >
             {t.close}
           </button>
         </div>
 
         {!data ? (
-          <p className="py-8 text-sm text-[#5F6368]">{t.loadingStorage}</p>
+          <p className="py-8 text-sm text-[#5F6368] dark:text-[#94A3B8]">{t.loadingStorage}</p>
         ) : (
           <div className="mt-4 flex-1 overflow-y-auto space-y-6">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="rounded-xl bg-[#F7F9FC] p-3">
-                <p className="text-[11px] text-[#5F6368]">{t.hostLabel}</p>
-                <p className="mt-1 text-xs font-semibold text-[#1F1F1F] truncate">
+              <div className="rounded-xl bg-[#F7F9FC] dark:bg-[#1E293B] p-3">
+                <p className="text-[11px] text-[#5F6368] dark:text-[#94A3B8]">{t.hostLabel}</p>
+                <p className="mt-1 text-xs font-semibold text-[#1F1F1F] dark:text-[#F1F5F9] truncate">
                   {data.health.hostname}
                 </p>
-                <p className="text-[11px] text-[#747775]">{data.health.platform}</p>
+                <p className="text-[11px] text-[#747775] dark:text-[#94A3B8]">{data.health.platform}</p>
               </div>
-              <div className="rounded-xl bg-[#F7F9FC] p-3">
-                <p className="text-[11px] text-[#5F6368]">{t.memoryLabel}</p>
-                <p className="mt-1 text-xs font-semibold text-[#1F1F1F] tabular-nums">
+              <div className="rounded-xl bg-[#F7F9FC] dark:bg-[#1E293B] p-3">
+                <p className="text-[11px] text-[#5F6368] dark:text-[#94A3B8]">{t.memoryLabel}</p>
+                <p className="mt-1 text-xs font-semibold text-[#1F1F1F] dark:text-[#F1F5F9] tabular-nums">
                   {formatBytes(usedMem)} / {formatBytes(data.health.totalMemBytes)}
                 </p>
               </div>
-              <div className="rounded-xl bg-[#F7F9FC] p-3">
-                <p className="text-[11px] text-[#5F6368]">{t.loadLabel}</p>
-                <p className="mt-1 text-xs font-semibold text-[#1F1F1F] tabular-nums">
+              <div className="rounded-xl bg-[#F7F9FC] dark:bg-[#1E293B] p-3">
+                <p className="text-[11px] text-[#5F6368] dark:text-[#94A3B8]">{t.loadLabel}</p>
+                <p className="mt-1 text-xs font-semibold text-[#1F1F1F] dark:text-[#F1F5F9] tabular-nums">
                   {data.health.loadAvg.join(" · ")}
                 </p>
               </div>
-              <div className="rounded-xl bg-[#F7F9FC] p-3">
-                <p className="text-[11px] text-[#5F6368]">{t.uptimeLabel}</p>
-                <p className="mt-1 text-xs font-semibold text-[#1F1F1F] tabular-nums">
+              <div className="rounded-xl bg-[#F7F9FC] dark:bg-[#1E293B] p-3">
+                <p className="text-[11px] text-[#5F6368] dark:text-[#94A3B8]">{t.uptimeLabel}</p>
+                <p className="mt-1 text-xs font-semibold text-[#1F1F1F] dark:text-[#F1F5F9] tabular-nums">
                   {formatUptime(data.health.uptimeSeconds)}
                 </p>
               </div>
             </div>
 
             <div>
-              <h3 className="text-xs font-semibold text-[#444746] mb-2">
+              <h3 className="text-xs font-semibold text-[#444746] dark:text-[#CBD5E1] mb-2">
                 {t.storageBreakdownTitle}
               </h3>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
@@ -139,10 +139,10 @@ export function ServerStatusModal({
                 ].map(([label, bytes]) => (
                   <div
                     key={String(label)}
-                    className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#F0F4F9]"
+                    className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#F0F4F9] dark:bg-[#1E293B]"
                   >
-                    <span className="text-[#444746]">{label}</span>
-                    <span className="font-medium text-[#1F1F1F] tabular-nums">
+                    <span className="text-[#444746] dark:text-[#CBD5E1]">{label}</span>
+                    <span className="font-medium text-[#1F1F1F] dark:text-[#F1F5F9] tabular-nums">
                       {formatBytes(Number(bytes))}
                     </span>
                   </div>
@@ -151,32 +151,32 @@ export function ServerStatusModal({
             </div>
 
             <div>
-              <h3 className="text-xs font-semibold text-[#444746] mb-2">
+              <h3 className="text-xs font-semibold text-[#444746] dark:text-[#CBD5E1] mb-2">
                 {t.recentActivityTitle}
               </h3>
               {data.logs.length === 0 ? (
-                <p className="text-xs text-[#5F6368]">{t.noActivityYet}</p>
+                <p className="text-xs text-[#5F6368] dark:text-[#94A3B8]">{t.noActivityYet}</p>
               ) : (
-                <div className="border border-[#E5E9F0] rounded-xl overflow-x-auto">
+                <div className="border border-[#E5E9F0] dark:border-[#1E293B] rounded-xl overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#F7F9FC] border-b border-[#E5E9F0] text-[#444746]">
+                    <thead className="bg-[#F7F9FC] dark:bg-[#1E293B] border-b border-[#E5E9F0] dark:border-[#334155] text-[#444746] dark:text-[#94A3B8]">
                       <tr>
                         <th className="py-2 px-3 font-medium">Action</th>
                         <th className="py-2 px-3 font-medium">Target</th>
                         <th className="py-2 px-3 font-medium">Time</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E5E9F0]">
+                    <tbody className="divide-y divide-[#E5E9F0] dark:divide-[#1E293B]">
                       {data.logs.map((log) => (
                         <tr key={log.id}>
-                          <td className="py-2 px-3 font-medium text-[#1F1F1F]">
+                          <td className="py-2 px-3 font-medium text-[#1F1F1F] dark:text-[#F1F5F9]">
                             {log.action}
                           </td>
-                          <td className="py-2 px-3 text-[#5F6368] truncate max-w-xs">
+                          <td className="py-2 px-3 text-[#5F6368] dark:text-[#94A3B8] truncate max-w-xs">
                             {log.target}
                             {log.detail ? ` (${log.detail})` : ""}
                           </td>
-                          <td className="py-2 px-3 text-[#5F6368] tabular-nums">
+                          <td className="py-2 px-3 text-[#5F6368] dark:text-[#94A3B8] tabular-nums">
                             {formatDate(log.createdAt)}
                           </td>
                         </tr>

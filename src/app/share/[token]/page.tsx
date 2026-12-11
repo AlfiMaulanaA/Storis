@@ -53,20 +53,20 @@ export default function ShareDownloadPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F0F4F9] flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-3xl p-8 shadow-sm border border-[#E5E9F0]">
-        <h1 className="text-xl font-semibold text-[#1F1F1F]">Storis Share</h1>
+    <main className="min-h-screen bg-[#F0F4F9] dark:bg-[#0B1120] flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-white dark:bg-[#111827] rounded-3xl p-8 shadow-sm border border-[#E5E9F0] dark:border-[#1E293B]">
+        <h1 className="text-xl font-semibold text-[#1F1F1F] dark:text-[#F1F5F9]">Storis Share</h1>
         {error && !meta ? (
-          <p className="mt-4 text-sm text-[#B3261E]">{error}</p>
+          <p className="mt-4 text-sm text-[#B3261E] dark:text-[#F87171]">{error}</p>
         ) : !meta ? (
-          <p className="mt-4 text-sm text-[#5F6368]">Loading...</p>
+          <p className="mt-4 text-sm text-[#5F6368] dark:text-[#94A3B8]">Loading...</p>
         ) : (
           <form onSubmit={handleDownload} className="mt-5 space-y-4">
-            <div className="p-3.5 rounded-xl bg-[#F7F9FC] border border-[#E5E9F0]">
-              <p className="text-sm font-medium text-[#1F1F1F] truncate">
+            <div className="p-3.5 rounded-xl bg-[#F7F9FC] dark:bg-[#1E293B] border border-[#E5E9F0] dark:border-[#334155]">
+              <p className="text-sm font-medium text-[#1F1F1F] dark:text-[#F1F5F9] truncate">
                 {meta.name}
               </p>
-              <p className="mt-0.5 text-xs text-[#5F6368]">
+              <p className="mt-0.5 text-xs text-[#5F6368] dark:text-[#94A3B8]">
                 Expires {new Date(meta.expiresAt).toLocaleString()}
               </p>
             </div>
@@ -75,7 +75,7 @@ export default function ShareDownloadPage() {
               <div>
                 <label
                   htmlFor="share-pin"
-                  className="block text-xs font-medium text-[#444746] mb-1"
+                  className="block text-xs font-medium text-[#444746] dark:text-[#CBD5E1] mb-1"
                 >
                   PIN
                 </label>
@@ -86,17 +86,17 @@ export default function ShareDownloadPage() {
                   value={pin}
                   onChange={(e) => setPin(e.target.value)}
                   placeholder="Enter PIN"
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#747775] text-sm text-[#1F1F1F]"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#747775] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-sm text-[#1F1F1F] dark:text-[#F1F5F9]"
                 />
               </div>
             ) : null}
 
-            {error ? <p className="text-xs text-[#B3261E]">{error}</p> : null}
+            {error ? <p className="text-xs text-[#B3261E] dark:text-[#F87171]">{error}</p> : null}
 
             <button
               type="submit"
               disabled={downloading}
-              className="w-full min-h-[46px] rounded-full bg-[#0B57D0] text-white text-sm font-medium hover:bg-[#0842A0] disabled:opacity-60 cursor-pointer"
+              className="w-full min-h-[46px] rounded-full bg-[#0B57D0] dark:bg-[#2563EB] text-white text-sm font-medium hover:bg-[#0842A0] dark:hover:bg-[#1D4ED8] disabled:opacity-60 cursor-pointer"
             >
               {downloading ? "Verifying..." : "Download"}
             </button>

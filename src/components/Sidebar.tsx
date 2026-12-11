@@ -82,28 +82,28 @@ export function Sidebar({
   const navClass = (active: boolean) =>
     `w-full min-h-[40px] px-3.5 rounded-full text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
       active
-        ? "bg-[#C2E7FF] text-[#001D35] font-semibold"
-        : "text-[#444746] hover:bg-[#E9EEF6]"
+        ? "bg-[#C2E7FF] dark:bg-[#1D4ED8] text-[#001D35] dark:text-white font-semibold"
+        : "text-[#444746] dark:text-[#CBD5E1] hover:bg-[#E9EEF6] dark:hover:bg-[#1E293B]"
     }`;
 
   const content = (
-    <div className="h-full flex flex-col justify-between px-3 pb-4 pt-2 bg-[#F7F9FC] overflow-y-auto">
+    <div className="h-full flex flex-col justify-between px-3 pb-4 pt-2 bg-[#F7F9FC] dark:bg-[#0B1120] overflow-y-auto">
       <div>
         <div className="relative" ref={menuRef}>
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
             aria-expanded={menuOpen}
-            className="min-h-[50px] px-5 rounded-2xl bg-white border border-[#E5E9F0] shadow-sm hover:bg-[#EDF2FA] hover:shadow text-[#1F1F1F] text-sm font-medium inline-flex items-center gap-3 transition-all cursor-pointer"
+            className="min-h-[50px] px-5 rounded-2xl bg-white dark:bg-[#1E293B] border border-[#E5E9F0] dark:border-[#334155] shadow-sm hover:bg-[#EDF2FA] dark:hover:bg-[#334155] hover:shadow text-[#1F1F1F] dark:text-[#F1F5F9] text-sm font-medium inline-flex items-center gap-3 transition-all cursor-pointer"
           >
-            <svg className="w-5 h-5 text-[#0B57D0]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+            <svg className="w-5 h-5 text-[#0B57D0] dark:text-[#60A5FA]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <path d="M12 5v14M5 12h14" strokeLinecap="round" />
             </svg>
             <span>{t.newBtn}</span>
           </button>
 
           {menuOpen ? (
-            <div className="absolute left-0 w-60 mt-2 bg-white border border-[#E5E9F0] rounded-xl shadow-lg py-1.5 z-30">
+            <div className="absolute left-0 w-60 mt-2 bg-white dark:bg-[#1E293B] border border-[#E5E9F0] dark:border-[#334155] rounded-xl shadow-lg py-1.5 z-30">
               <button
                 type="button"
                 onClick={() => {
@@ -111,9 +111,9 @@ export function Sidebar({
                   onCloseDrawer();
                   onCreateFolder();
                 }}
-                className="w-full min-h-[44px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] flex items-center gap-3 cursor-pointer"
+                className="w-full min-h-[44px] px-4 text-left text-sm text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#F0F4F9] dark:hover:bg-[#334155] flex items-center gap-3 cursor-pointer"
               >
-                <svg className="w-4 h-4 text-[#5F6368]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg className="w-4 h-4 text-[#5F6368] dark:text-[#94A3B8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
                   <path d="M12 11v6M9 14h6" strokeLinecap="round" />
                 </svg>
@@ -126,15 +126,15 @@ export function Sidebar({
                   onCloseDrawer();
                   onCreateTextFile();
                 }}
-                className="w-full min-h-[44px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] flex items-center gap-3 cursor-pointer"
+                className="w-full min-h-[44px] px-4 text-left text-sm text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#F0F4F9] dark:hover:bg-[#334155] flex items-center gap-3 cursor-pointer"
               >
-                <svg className="w-4 h-4 text-[#5F6368]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg className="w-4 h-4 text-[#5F6368] dark:text-[#94A3B8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                   <path d="M14 2v6h6M12 18v-6M9 15h6" strokeLinecap="round" />
                 </svg>
                 <span>{t.newTextFile}</span>
               </button>
-              <div className="my-1 border-t border-[#E5E9F0]" />
+              <div className="my-1 border-t border-[#E5E9F0] dark:border-[#334155]" />
               <button
                 type="button"
                 onClick={() => {
@@ -142,9 +142,9 @@ export function Sidebar({
                   onCloseDrawer();
                   onTriggerUploadFiles();
                 }}
-                className="w-full min-h-[44px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] flex items-center gap-3 cursor-pointer"
+                className="w-full min-h-[44px] px-4 text-left text-sm text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#F0F4F9] dark:hover:bg-[#334155] flex items-center gap-3 cursor-pointer"
               >
-                <svg className="w-4 h-4 text-[#5F6368]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg className="w-4 h-4 text-[#5F6368] dark:text-[#94A3B8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                   <polyline points="17 8 12 3 7 8" />
                   <line x1="12" y1="3" x2="12" y2="15" />
@@ -158,9 +158,9 @@ export function Sidebar({
                   onCloseDrawer();
                   onTriggerUploadFolder();
                 }}
-                className="w-full min-h-[44px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] flex items-center gap-3 cursor-pointer"
+                className="w-full min-h-[44px] px-4 text-left text-sm text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#F0F4F9] dark:hover:bg-[#334155] flex items-center gap-3 cursor-pointer"
               >
-                <svg className="w-4 h-4 text-[#5F6368]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg className="w-4 h-4 text-[#5F6368] dark:text-[#94A3B8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
                   <polyline points="15 13 12 10 9 13" />
                   <line x1="12" y1="10" x2="12" y2="17" />
@@ -174,9 +174,9 @@ export function Sidebar({
                   onCloseDrawer();
                   onTriggerUploadZip();
                 }}
-                className="w-full min-h-[44px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] flex items-center gap-3 cursor-pointer"
+                className="w-full min-h-[44px] px-4 text-left text-sm text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#F0F4F9] dark:hover:bg-[#334155] flex items-center gap-3 cursor-pointer"
               >
-                <svg className="w-4 h-4 text-[#5F6368]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg className="w-4 h-4 text-[#5F6368] dark:text-[#94A3B8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4" />
                 </svg>
                 <span>{t.importZip}</span>
@@ -294,8 +294,8 @@ export function Sidebar({
           </button>
         </nav>
 
-        <div className="mt-5 pt-3 border-t border-[#E5E9F0]">
-          <p className="px-3 text-[11px] font-semibold text-[#5F6368] mb-1.5">
+        <div className="mt-5 pt-3 border-t border-[#E5E9F0] dark:border-[#1E293B]">
+          <p className="px-3 text-[11px] font-semibold text-[#5F6368] dark:text-[#94A3B8] mb-1.5">
             {t.categories}
           </p>
           <div className="space-y-0.5">
@@ -325,11 +325,11 @@ export function Sidebar({
           </div>
         </div>
 
-        <div className="mt-4 pt-3 border-t border-[#E5E9F0]">
+        <div className="mt-4 pt-3 border-t border-[#E5E9F0] dark:border-[#1E293B]">
           <button
             type="button"
             onClick={() => setFoldersOpen((v) => !v)}
-            className="w-full px-3 py-1 flex items-center justify-between text-[11px] font-semibold text-[#5F6368] hover:text-[#1F1F1F] cursor-pointer"
+            className="w-full px-3 py-1 flex items-center justify-between text-[11px] font-semibold text-[#5F6368] dark:text-[#94A3B8] hover:text-[#1F1F1F] dark:hover:text-white cursor-pointer"
           >
             <span>{t.sidebarFolders}</span>
             <span>{foldersOpen ? "−" : "+"}</span>
@@ -377,25 +377,25 @@ export function Sidebar({
 
   return (
     <>
-      <aside className="hidden lg:block w-64 shrink-0 bg-[#F7F9FC]">
+      <aside className="hidden lg:block w-64 shrink-0 bg-[#F7F9FC] dark:bg-[#0B1120]">
         {content}
       </aside>
 
       {drawerOpen ? (
         <div className="lg:hidden fixed inset-0 z-40 flex">
           <div
-            className="fixed inset-0 bg-black/30"
+            className="fixed inset-0 bg-black/40"
             onClick={onCloseDrawer}
             aria-hidden="true"
           />
-          <aside className="relative w-72 max-w-[85vw] h-full bg-[#F7F9FC] shadow-xl z-50">
+          <aside className="relative w-72 max-w-[85vw] h-full bg-[#F7F9FC] dark:bg-[#0B1120] shadow-xl z-50">
             <div className="flex items-center justify-between px-4 h-16">
-              <span className="font-semibold text-base text-[#1F1F1F]">Storis</span>
+              <span className="font-semibold text-base text-[#1F1F1F] dark:text-[#F1F5F9]">Storis</span>
               <button
                 type="button"
                 onClick={onCloseDrawer}
                 aria-label={t.closeMenu}
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-[#444746] hover:bg-[#E1E5EA] cursor-pointer"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-[#444746] dark:text-[#CBD5E1] hover:bg-[#E1E5EA] dark:hover:bg-[#1E293B] cursor-pointer"
               >
                 <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M18 6 6 18M6 6l12 12" strokeLinecap="round" />

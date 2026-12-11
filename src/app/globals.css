@@ -1,7 +1,12 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
 }
 
 body {
@@ -9,4 +14,9 @@ body {
   color: #1f1f1f;
   font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system,
     BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+html.dark body {
+  background-color: #0b1120;
+  color: #f1f5f9;
 }

@@ -108,13 +108,13 @@ export function PreviewModal({
       aria-modal="true"
       aria-label={`Preview ${entry.name}`}
     >
-      <div className="w-full max-w-4xl max-h-[90vh] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#E5E9F0] flex items-center justify-between gap-3">
+      <div className="w-full max-w-4xl max-h-[90vh] bg-white dark:bg-[#111827] border border-transparent dark:border-[#1E293B] rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-[#E5E9F0] dark:border-[#1E293B] flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-[#1F1F1F] truncate">
+            <h2 className="text-sm font-semibold text-[#1F1F1F] dark:text-[#F1F5F9] truncate">
               {entry.name}
             </h2>
-            <p className="text-xs text-[#5F6368] tabular-nums">
+            <p className="text-xs text-[#5F6368] dark:text-[#94A3B8] tabular-nums">
               {formatBytes(entry.size)}
             </p>
           </div>
@@ -126,7 +126,7 @@ export function PreviewModal({
                 onClick={onPrev}
                 aria-label={t.prevItem}
                 title={t.prevItem}
-                className="min-w-[36px] min-h-[36px] px-2.5 rounded-full border border-[#E5E9F0] text-sm text-[#444746] hover:bg-[#F0F4F9] cursor-pointer"
+                className="min-w-[36px] min-h-[36px] px-2.5 rounded-full border border-[#E5E9F0] dark:border-[#334155] text-sm text-[#444746] dark:text-[#CBD5E1] hover:bg-[#F0F4F9] dark:hover:bg-[#1E293B] cursor-pointer"
               >
                 ←
               </button>
@@ -137,13 +137,13 @@ export function PreviewModal({
                 onClick={onNext}
                 aria-label={t.nextItem}
                 title={t.nextItem}
-                className="min-w-[36px] min-h-[36px] px-2.5 rounded-full border border-[#E5E9F0] text-sm text-[#444746] hover:bg-[#F0F4F9] cursor-pointer"
+                className="min-w-[36px] min-h-[36px] px-2.5 rounded-full border border-[#E5E9F0] dark:border-[#334155] text-sm text-[#444746] dark:text-[#CBD5E1] hover:bg-[#F0F4F9] dark:hover:bg-[#1E293B] cursor-pointer"
               >
                 →
               </button>
             ) : null}
             {saveMsg ? (
-              <span className="text-xs text-[#137333] font-medium">{saveMsg}</span>
+              <span className="text-xs text-[#137333] dark:text-[#4ADE80] font-medium">{saveMsg}</span>
             ) : null}
             {isTextEditable &&
             textContent !== null &&
@@ -166,7 +166,7 @@ export function PreviewModal({
                     setEditing(true);
                     setSaveMsg("");
                   }}
-                  className="min-h-[40px] px-4 rounded-full bg-[#E8F0FE] text-[#0B57D0] text-sm font-medium hover:bg-[#D2E3FC] cursor-pointer"
+                  className="min-h-[40px] px-4 rounded-full bg-[#E8F0FE] dark:bg-[#1E3A8A] text-[#0B57D0] dark:text-[#EFF6FF] text-sm font-medium hover:bg-[#D2E3FC] dark:hover:bg-[#1D4ED8] cursor-pointer"
                 >
                   {t.editBtn}
                 </button>
@@ -174,21 +174,21 @@ export function PreviewModal({
             ) : null}
             <a
               href={downloadUrl}
-              className="min-h-[40px] px-4 rounded-full bg-[#0B57D0] text-white text-sm font-medium inline-flex items-center hover:bg-[#0842A0]"
+              className="min-h-[40px] px-4 rounded-full bg-[#0B57D0] dark:bg-[#2563EB] text-white text-sm font-medium inline-flex items-center hover:bg-[#0842A0] dark:hover:bg-[#1D4ED8]"
             >
               {t.download}
             </a>
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[40px] px-4 rounded-full text-sm font-medium text-[#444746] hover:bg-[#F0F4F9] cursor-pointer"
+              className="min-h-[40px] px-4 rounded-full text-sm font-medium text-[#444746] dark:text-[#CBD5E1] hover:bg-[#F0F4F9] dark:hover:bg-[#1E293B] cursor-pointer"
             >
               {t.close}
             </button>
           </div>
         </div>
 
-        <div className="flex-1 overflow-auto bg-[#F7F9FC] p-4 flex items-center justify-center min-h-[300px]">
+        <div className="flex-1 overflow-auto bg-[#F7F9FC] dark:bg-[#0B1120] p-4 flex items-center justify-center min-h-[300px]">
           {mime.startsWith("image/") ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -200,10 +200,10 @@ export function PreviewModal({
           ) : mime.startsWith("video/") ? (
             videoError ? (
               <div className="text-center max-w-sm">
-                <p className="text-sm text-[#1F1F1F] font-medium">
+                <p className="text-sm text-[#1F1F1F] dark:text-[#F1F5F9] font-medium">
                   {t.unsupportedCodec}
                 </p>
-                <p className="mt-1 text-xs text-[#5F6368]">
+                <p className="mt-1 text-xs text-[#5F6368] dark:text-[#94A3B8]">
                   {t.unsupportedCodecHint}
                 </p>
                 <a
@@ -230,22 +230,22 @@ export function PreviewModal({
               className="w-full h-[70vh] rounded-lg border border-[#E5E9F0] bg-white"
             />
           ) : textLoadError ? (
-            <p className="text-sm text-[#B3261E]">{textLoadError}</p>
+            <p className="text-sm text-[#B3261E] dark:text-[#F87171]">{textLoadError}</p>
           ) : textContent !== null ? (
             editing ? (
               <textarea
                 value={draftText}
                 onChange={(e) => setDraftText(e.target.value)}
-                className="w-full h-[70vh] p-4 bg-white border border-[#0B57D0] rounded-xl text-xs text-[#1F1F1F] font-mono focus:outline-none resize-none"
+                className="w-full h-[70vh] p-4 bg-white dark:bg-[#111827] border border-[#0B57D0] dark:border-[#3B82F6] rounded-xl text-xs text-[#1F1F1F] dark:text-[#F1F5F9] font-mono focus:outline-none resize-none"
               />
             ) : (
-              <pre className="w-full h-full max-h-[70vh] overflow-auto p-4 bg-white border border-[#E5E9F0] rounded-xl text-xs text-[#1F1F1F] font-mono whitespace-pre-wrap">
+              <pre className="w-full h-full max-h-[70vh] overflow-auto p-4 bg-white dark:bg-[#111827] border border-[#E5E9F0] dark:border-[#1E293B] rounded-xl text-xs text-[#1F1F1F] dark:text-[#F1F5F9] font-mono whitespace-pre-wrap">
                 {textContent}
               </pre>
             )
           ) : (
             <div className="text-center">
-              <p className="text-sm text-[#5F6368]">{t.previewUnavailable}</p>
+              <p className="text-sm text-[#5F6368] dark:text-[#94A3B8]">{t.previewUnavailable}</p>
               <a
                 href={downloadUrl}
                 className="mt-3 inline-flex items-center min-h-[44px] px-5 rounded-full bg-[#0B57D0] text-white text-sm font-medium hover:bg-[#0842A0]"

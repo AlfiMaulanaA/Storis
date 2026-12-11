@@ -16,13 +16,13 @@ function FileTypeBadge({ entry }: { entry: FileEntry }) {
     ? entry.name.split(".").pop()?.toUpperCase().slice(0, 5) || "FILE"
     : "FILE";
 
-  let badgeColor = "bg-[#E9EEF6] text-[#444746]";
-  if (mime.startsWith("video/")) badgeColor = "bg-[#FCE8E6] text-[#B3261E]";
-  else if (mime === "application/pdf") badgeColor = "bg-[#FCE8E6] text-[#B3261E]";
-  else if (mime.includes("zip")) badgeColor = "bg-[#FEF7E0] text-[#B06000]";
-  else if (mime.startsWith("audio/")) badgeColor = "bg-[#E8F0FE] text-[#0B57D0]";
+  let badgeColor = "bg-[#E9EEF6] dark:bg-[#1E293B] text-[#444746] dark:text-[#CBD5E1]";
+  if (mime.startsWith("video/")) badgeColor = "bg-[#FCE8E6] dark:bg-[#7F1D1D]/40 text-[#B3261E] dark:text-[#FCA5A5]";
+  else if (mime === "application/pdf") badgeColor = "bg-[#FCE8E6] dark:bg-[#7F1D1D]/40 text-[#B3261E] dark:text-[#FCA5A5]";
+  else if (mime.includes("zip")) badgeColor = "bg-[#FEF7E0] dark:bg-[#78350F]/40 text-[#B06000] dark:text-[#FCD34D]";
+  else if (mime.startsWith("audio/")) badgeColor = "bg-[#E8F0FE] dark:bg-[#1E3A8A]/50 text-[#0B57D0] dark:text-[#93C5FD]";
   else if (mime.startsWith("text/") || mime.includes("json"))
-    badgeColor = "bg-[#E6F4EA] text-[#137333]";
+    badgeColor = "bg-[#E6F4EA] dark:bg-[#14532D]/40 text-[#137333] dark:text-[#86EFAC]";
 
   return (
     <span
@@ -36,7 +36,7 @@ function FileTypeBadge({ entry }: { entry: FileEntry }) {
 function EntryIcon({ entry }: { entry: FileEntry }) {
   if (entry.isDir) {
     return (
-      <svg className="w-5 h-5 text-[#5F6368] shrink-0" viewBox="0 0 24 24" fill="currentColor">
+      <svg className="w-5 h-5 text-[#5F6368] dark:text-[#94A3B8] shrink-0" viewBox="0 0 24 24" fill="currentColor">
         <path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" />
       </svg>
     );
@@ -44,7 +44,7 @@ function EntryIcon({ entry }: { entry: FileEntry }) {
   const mime = entry.mimeType || "";
   if (mime.startsWith("image/")) {
     return (
-      <svg className="w-4 h-4 text-[#B3261E] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <svg className="w-4 h-4 text-[#B3261E] dark:text-[#F87171] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <rect x="3" y="3" width="18" height="18" rx="2" />
         <circle cx="8.5" cy="8.5" r="1.5" />
         <path d="m21 15-5-5L5 21" />
@@ -53,14 +53,14 @@ function EntryIcon({ entry }: { entry: FileEntry }) {
   }
   if (mime.startsWith("video/")) {
     return (
-      <svg className="w-4 h-4 text-[#B3261E] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <svg className="w-4 h-4 text-[#B3261E] dark:text-[#F87171] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <rect x="2" y="5" width="15" height="14" rx="2" />
         <path d="m17 10 5-3v10l-5-3z" />
       </svg>
     );
   }
   return (
-    <svg className="w-4 h-4 text-[#0B57D0] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <svg className="w-4 h-4 text-[#0B57D0] dark:text-[#60A5FA] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
       <path d="M14 2v6h6" />
     </svg>
@@ -130,7 +130,7 @@ function ItemMenu({
         }}
         aria-label={`${t.moreActions} ${entry.name}`}
         aria-expanded={isOpen}
-        className="w-9 h-9 rounded-full flex items-center justify-center text-[#444746] hover:bg-black/10 transition-colors cursor-pointer"
+        className="w-9 h-9 rounded-full flex items-center justify-center text-[#444746] dark:text-[#94A3B8] hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer"
       >
         <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
           <circle cx="12" cy="5" r="2" />
@@ -142,7 +142,7 @@ function ItemMenu({
       {isOpen ? (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute right-0 mt-1 w-48 bg-white border border-[#E5E9F0] rounded-xl shadow-xl py-1.5 z-40"
+          className="absolute right-0 mt-1 w-48 bg-white dark:bg-[#1E293B] border border-[#E5E9F0] dark:border-[#334155] rounded-xl shadow-xl py-1.5 z-40"
         >
           <button
             type="button"
@@ -150,7 +150,7 @@ function ItemMenu({
               onClose();
               onOpen();
             }}
-            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] cursor-pointer"
+            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#F0F4F9] dark:hover:bg-[#334155] cursor-pointer"
           >
             {t.openItem}
           </button>
@@ -160,7 +160,7 @@ function ItemMenu({
               onClose();
               onDownload();
             }}
-            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] cursor-pointer"
+            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#F0F4F9] dark:hover:bg-[#334155] cursor-pointer"
           >
             {entry.isDir ? t.downloadZip : t.download}
           </button>
@@ -170,7 +170,7 @@ function ItemMenu({
               onClose();
               onToggleStar();
             }}
-            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] cursor-pointer"
+            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#F0F4F9] dark:hover:bg-[#334155] cursor-pointer"
           >
             {isStarred ? t.removeFromStarred : t.addToStarred}
           </button>
@@ -180,7 +180,7 @@ function ItemMenu({
               onClose();
               onShowDetails();
             }}
-            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] cursor-pointer"
+            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#F0F4F9] dark:hover:bg-[#334155] cursor-pointer"
           >
             {t.details}
           </button>
@@ -190,7 +190,7 @@ function ItemMenu({
               onClose();
               onShare();
             }}
-            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] cursor-pointer"
+            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#F0F4F9] dark:hover:bg-[#334155] cursor-pointer"
           >
             {t.shareLink}
           </button>
@@ -200,7 +200,7 @@ function ItemMenu({
               onClose();
               onDuplicate();
             }}
-            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] cursor-pointer"
+            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#F0F4F9] dark:hover:bg-[#334155] cursor-pointer"
           >
             {t.duplicate}
           </button>
@@ -210,7 +210,7 @@ function ItemMenu({
               onClose();
               onRename();
             }}
-            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] cursor-pointer"
+            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#F0F4F9] dark:hover:bg-[#334155] cursor-pointer"
           >
             {t.rename}
           </button>
@@ -220,18 +220,18 @@ function ItemMenu({
               onClose();
               onMove();
             }}
-            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] cursor-pointer"
+            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#F0F4F9] dark:hover:bg-[#334155] cursor-pointer"
           >
             {t.move}
           </button>
-          <div className="my-1 border-t border-[#E5E9F0]" />
+          <div className="my-1 border-t border-[#E5E9F0] dark:border-[#334155]" />
           <button
             type="button"
             onClick={() => {
               onClose();
               onDelete();
             }}
-            className="w-full min-h-[40px] px-4 text-left text-sm text-[#B3261E] hover:bg-[#FCE8E6] cursor-pointer"
+            className="w-full min-h-[40px] px-4 text-left text-sm text-[#B3261E] dark:text-[#F87171] hover:bg-[#FCE8E6] dark:hover:bg-[#7F1D1D]/40 cursor-pointer"
           >
             {t.delete}
           </button>
@@ -355,8 +355,8 @@ export function FileWorkspace({
             onClick={() => onNavigate("")}
             className={`min-h-[44px] px-3 rounded-full cursor-pointer transition-colors ${
               currentPath === "" && !isSearchMode
-                ? "font-medium text-[#1F1F1F]"
-                : "text-[#5F6368] hover:bg-[#F0F4F9]"
+                ? "font-medium text-[#1F1F1F] dark:text-[#F1F5F9]"
+                : "text-[#5F6368] dark:text-[#94A3B8] hover:bg-[#F0F4F9] dark:hover:bg-[#1E293B]"
             }`}
           >
             {titleOverride || (isSearchMode ? t.searchResults : t.myDrive)}
@@ -367,7 +367,7 @@ export function FileWorkspace({
               const isLast = idx === parts.length - 1;
               return (
                 <span key={target} className="inline-flex items-center gap-1">
-                  <svg className="w-4 h-4 text-[#747775]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <svg className="w-4 h-4 text-[#747775] dark:text-[#64748B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <path d="m9 18 6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                   <button
@@ -375,8 +375,8 @@ export function FileWorkspace({
                     onClick={() => onNavigate(target)}
                     className={`min-h-[44px] px-3 rounded-full cursor-pointer transition-colors ${
                       isLast
-                        ? "font-medium text-[#1F1F1F]"
-                        : "text-[#5F6368] hover:bg-[#F0F4F9]"
+                        ? "font-medium text-[#1F1F1F] dark:text-[#F1F5F9]"
+                        : "text-[#5F6368] dark:text-[#94A3B8] hover:bg-[#F0F4F9] dark:hover:bg-[#1E293B]"
                     }`}
                   >
                     {part}
@@ -387,36 +387,36 @@ export function FileWorkspace({
         </nav>
 
         {selectedCount > 0 ? (
-          <div className="flex flex-wrap items-center gap-1.5 bg-[#F0F4F9] px-3 py-1 rounded-full">
+          <div className="flex flex-wrap items-center gap-1.5 bg-[#F0F4F9] dark:bg-[#1E293B] px-3 py-1 rounded-full">
             <button
               type="button"
               onClick={onClearSelection}
               aria-label={t.cancel}
-              className="min-w-[36px] min-h-[36px] px-2 rounded-full text-xs text-[#444746] hover:bg-[#E1E5EA] cursor-pointer"
+              className="min-w-[36px] min-h-[36px] px-2 rounded-full text-xs text-[#444746] dark:text-[#CBD5E1] hover:bg-[#E1E5EA] dark:hover:bg-[#334155] cursor-pointer"
             >
               ×
             </button>
-            <span className="text-xs font-medium text-[#1F1F1F] pr-2 tabular-nums">
+            <span className="text-xs font-medium text-[#1F1F1F] dark:text-[#F1F5F9] pr-2 tabular-nums">
               {t.selectedCount(selectedCount)}
             </span>
             <button
               type="button"
               onClick={onExportZip}
-              className="min-h-[36px] px-3 rounded-full bg-white text-xs font-medium text-[#1F1F1F] hover:bg-[#E1E5EA] cursor-pointer"
+              className="min-h-[36px] px-3 rounded-full bg-white dark:bg-[#0F172A] text-xs font-medium text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#E1E5EA] dark:hover:bg-[#334155] cursor-pointer"
             >
               {t.downloadZip}
             </button>
             <button
               type="button"
               onClick={onMoveSelected}
-              className="min-h-[36px] px-3 rounded-full bg-white text-xs font-medium text-[#1F1F1F] hover:bg-[#E1E5EA] cursor-pointer"
+              className="min-h-[36px] px-3 rounded-full bg-white dark:bg-[#0F172A] text-xs font-medium text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#E1E5EA] dark:hover:bg-[#334155] cursor-pointer"
             >
               {t.move}
             </button>
             <button
               type="button"
               onClick={onDeleteSelected}
-              className="min-h-[36px] px-3 rounded-full bg-white text-xs font-medium text-[#B3261E] hover:bg-[#FCE8E6] cursor-pointer"
+              className="min-h-[36px] px-3 rounded-full bg-white dark:bg-[#0F172A] text-xs font-medium text-[#B3261E] dark:text-[#F87171] hover:bg-[#FCE8E6] dark:hover:bg-[#7F1D1D]/40 cursor-pointer"
             >
               {t.delete}
             </button>
@@ -429,7 +429,7 @@ export function FileWorkspace({
           aria-label={t.filterType}
           value={typeFilter}
           onChange={(e) => onTypeFilterChange(e.target.value as FileTypeFilter)}
-          className="h-9 px-3 rounded-lg border border-[#C4C7C5] bg-white text-xs font-medium text-[#1F1F1F] cursor-pointer"
+          className="h-9 px-3 rounded-lg border border-[#C4C7C5] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-xs font-medium text-[#1F1F1F] dark:text-[#F1F5F9] cursor-pointer"
         >
           <option value="all">{t.typeAll}</option>
           <option value="folder">{t.typeFolder}</option>
@@ -444,7 +444,7 @@ export function FileWorkspace({
           aria-label={t.filterDate}
           value={dateFilter}
           onChange={(e) => onDateFilterChange(e.target.value as DateRangeFilter)}
-          className="h-9 px-3 rounded-lg border border-[#C4C7C5] bg-white text-xs font-medium text-[#1F1F1F] cursor-pointer"
+          className="h-9 px-3 rounded-lg border border-[#C4C7C5] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-xs font-medium text-[#1F1F1F] dark:text-[#F1F5F9] cursor-pointer"
         >
           <option value="all">{t.dateAll}</option>
           <option value="today">{t.dateToday}</option>
@@ -461,15 +461,15 @@ export function FileWorkspace({
               value={dateFrom}
               onChange={(e) => onDateFromChange(e.target.value)}
               aria-label="From date"
-              className="h-9 px-2.5 rounded-lg border border-[#C4C7C5] bg-white text-xs text-[#1F1F1F]"
+              className="h-9 px-2.5 rounded-lg border border-[#C4C7C5] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-xs text-[#1F1F1F] dark:text-[#F1F5F9]"
             />
-            <span className="text-xs text-[#5F6368]">–</span>
+            <span className="text-xs text-[#5F6368] dark:text-[#94A3B8]">–</span>
             <input
               type="date"
               value={dateTo}
               onChange={(e) => onDateToChange(e.target.value)}
               aria-label="To date"
-              className="h-9 px-2.5 rounded-lg border border-[#C4C7C5] bg-white text-xs text-[#1F1F1F]"
+              className="h-9 px-2.5 rounded-lg border border-[#C4C7C5] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-xs text-[#1F1F1F] dark:text-[#F1F5F9]"
             />
           </div>
         ) : null}
@@ -478,7 +478,7 @@ export function FileWorkspace({
           aria-label={t.sortBy}
           value={sortOption}
           onChange={(e) => onSortChange(e.target.value as SortOption)}
-          className="h-9 px-3 rounded-lg border border-[#C4C7C5] bg-white text-xs font-medium text-[#1F1F1F] cursor-pointer"
+          className="h-9 px-3 rounded-lg border border-[#C4C7C5] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-xs font-medium text-[#1F1F1F] dark:text-[#F1F5F9] cursor-pointer"
         >
           <option value="name_asc">{t.sortNameAsc}</option>
           <option value="name_desc">{t.sortNameDesc}</option>
@@ -492,7 +492,7 @@ export function FileWorkspace({
           <button
             type="button"
             onClick={onResetFilters}
-            className="h-9 px-3 rounded-lg text-xs font-medium text-[#0B57D0] hover:bg-[#E8F0FE] cursor-pointer"
+            className="h-9 px-3 rounded-lg text-xs font-medium text-[#0B57D0] dark:text-[#60A5FA] hover:bg-[#E8F0FE] dark:hover:bg-[#1E3A8A]/40 cursor-pointer"
           >
             {t.resetFilters}
           </button>
@@ -503,7 +503,7 @@ export function FileWorkspace({
           onClick={onRefresh}
           aria-label={t.refreshBtn}
           title={t.refreshBtn}
-          className="ml-auto h-9 px-3 rounded-lg border border-[#C4C7C5] bg-white text-xs font-medium text-[#444746] hover:bg-[#F0F4F9] flex items-center gap-1.5 cursor-pointer"
+          className="ml-auto h-9 px-3 rounded-lg border border-[#C4C7C5] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-xs font-medium text-[#444746] dark:text-[#CBD5E1] hover:bg-[#F0F4F9] dark:hover:bg-[#334155] flex items-center gap-1.5 cursor-pointer"
         >
           <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M21 12a9 9 0 1 1-2.64-6.36" strokeLinecap="round" />
@@ -514,21 +514,21 @@ export function FileWorkspace({
       </div>
 
       {loading ? (
-        <div className="py-12 text-sm text-[#5F6368]">{t.loadingFolder}</div>
+        <div className="py-12 text-sm text-[#5F6368] dark:text-[#94A3B8]">{t.loadingFolder}</div>
       ) : entries.length === 0 ? (
-        <div className="mt-6 p-12 rounded-2xl bg-[#F7F9FC] text-center">
-          <p className="text-base font-medium text-[#1F1F1F]">
+        <div className="mt-6 p-12 rounded-2xl bg-[#F7F9FC] dark:bg-[#1E293B] text-center">
+          <p className="text-base font-medium text-[#1F1F1F] dark:text-[#F1F5F9]">
             {isSearchMode ? t.noSearchResults : t.emptyFolder}
           </p>
           {!isSearchMode ? (
             <>
-              <p className="mt-1 text-sm text-[#5F6368]">
+              <p className="mt-1 text-sm text-[#5F6368] dark:text-[#94A3B8]">
                 {t.emptyFolderHint}
               </p>
               <button
                 type="button"
                 onClick={onTriggerUploadFiles}
-                className="mt-5 min-h-[44px] px-6 rounded-full bg-[#0B57D0] text-white text-sm font-medium hover:bg-[#0842A0] transition-colors cursor-pointer"
+                className="mt-5 min-h-[44px] px-6 rounded-full bg-[#0B57D0] dark:bg-[#2563EB] text-white text-sm font-medium hover:bg-[#0842A0] dark:hover:bg-[#1D4ED8] transition-colors cursor-pointer"
               >
                 {t.uploadFiles}
               </button>
@@ -539,7 +539,7 @@ export function FileWorkspace({
         <div className="space-y-6">
           {folders.length > 0 ? (
             <div>
-              <h2 className="text-xs font-medium text-[#444746] mb-3 px-1">
+              <h2 className="text-xs font-medium text-[#444746] dark:text-[#94A3B8] mb-3 px-1">
                 {t.folders}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
@@ -573,10 +573,10 @@ export function FileWorkspace({
                       }}
                       className={`rounded-xl px-3 py-2 flex items-center gap-2 transition-colors ${
                         isDropHover
-                          ? "bg-[#C2E7FF] ring-2 ring-[#0B57D0]"
+                          ? "bg-[#C2E7FF] dark:bg-[#1E3A8A] ring-2 ring-[#0B57D0] dark:ring-[#60A5FA]"
                           : isSelected
-                            ? "bg-[#C2E7FF] text-[#001D35]"
-                            : "bg-[#F0F4F9] hover:bg-[#E1E5EA] text-[#1F1F1F]"
+                            ? "bg-[#C2E7FF] dark:bg-[#1E3A8A] text-[#001D35] dark:text-[#EFF6FF]"
+                            : "bg-[#F0F4F9] dark:bg-[#1E293B] hover:bg-[#E1E5EA] dark:hover:bg-[#334155] text-[#1F1F1F] dark:text-[#F1F5F9]"
                       }`}
                     >
                       <input
@@ -642,7 +642,7 @@ export function FileWorkspace({
 
           {files.length > 0 ? (
             <div>
-              <h2 className="text-xs font-medium text-[#444746] mb-3 px-1">
+              <h2 className="text-xs font-medium text-[#444746] dark:text-[#94A3B8] mb-3 px-1">
                 {t.files}
               </h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3.5">
@@ -658,8 +658,8 @@ export function FileWorkspace({
                       }}
                       className={`rounded-xl p-2.5 flex flex-col transition-colors ${
                         isSelected
-                          ? "bg-[#C2E7FF]"
-                          : "bg-[#F0F4F9] hover:bg-[#E6EBF2]"
+                          ? "bg-[#C2E7FF] dark:bg-[#1E3A8A]"
+                          : "bg-[#F0F4F9] dark:bg-[#1E293B] hover:bg-[#E6EBF2] dark:hover:bg-[#334155]"
                       }`}
                     >
                       <div className="flex items-center gap-1.5 mb-2">
@@ -676,7 +676,7 @@ export function FileWorkspace({
                           className="flex-1 min-w-0 flex items-center gap-1.5 text-left cursor-pointer"
                         >
                           <EntryIcon entry={file} />
-                          <span className="text-xs font-medium text-[#1F1F1F] truncate">
+                          <span className="text-xs font-medium text-[#1F1F1F] dark:text-[#F1F5F9] truncate">
                             {file.name}
                           </span>
                         </button>
@@ -706,7 +706,7 @@ export function FileWorkspace({
                       <button
                         type="button"
                         onClick={() => onOpenEntry(file)}
-                        className="w-full aspect-[16/10] rounded-lg bg-white overflow-hidden flex items-center justify-center cursor-pointer"
+                        className="w-full aspect-[16/10] rounded-lg bg-white dark:bg-[#0F172A] overflow-hidden flex items-center justify-center cursor-pointer"
                       >
                         {isImage ? (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -721,7 +721,7 @@ export function FileWorkspace({
                         )}
                       </button>
 
-                      <div className="mt-2 flex items-center justify-between text-[11px] text-[#5F6368] px-0.5">
+                      <div className="mt-2 flex items-center justify-between text-[11px] text-[#5F6368] dark:text-[#94A3B8] px-0.5">
                         <span className="tabular-nums">
                           {formatBytes(file.size)}
                         </span>
@@ -752,7 +752,7 @@ export function FileWorkspace({
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-[#E5E9F0] text-xs text-[#444746]">
+            <thead className="border-b border-[#E5E9F0] dark:border-[#1E293B] text-xs text-[#444746] dark:text-[#94A3B8]">
               <tr>
                 <th className="py-2.5 px-3 w-10">
                   <input
@@ -771,14 +771,14 @@ export function FileWorkspace({
                 <th className="py-2.5 px-3 font-medium text-right">{t.actionsCol}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E5E9F0]">
+            <tbody className="divide-y divide-[#E5E9F0] dark:divide-[#1E293B]">
               {entries.map((entry) => {
                 const isSelected = selectedPaths.has(entry.path);
                 return (
                   <tr
                     key={entry.path}
                     className={`transition-colors ${
-                      isSelected ? "bg-[#C2E7FF]/50" : "hover:bg-[#F0F4F9]"
+                      isSelected ? "bg-[#C2E7FF]/50 dark:bg-[#1E3A8A]/40" : "hover:bg-[#F0F4F9] dark:hover:bg-[#1E293B]"
                     }`}
                   >
                     <td className="py-2 px-3">
@@ -795,7 +795,7 @@ export function FileWorkspace({
                         <button
                           type="button"
                           onClick={() => onOpenEntry(entry)}
-                          className="flex items-center gap-2.5 text-left font-medium text-[#1F1F1F] hover:text-[#0B57D0] min-h-[44px] cursor-pointer"
+                          className="flex items-center gap-2.5 text-left font-medium text-[#1F1F1F] dark:text-[#F1F5F9] hover:text-[#0B57D0] dark:hover:text-[#60A5FA] min-h-[44px] cursor-pointer"
                         >
                           <EntryIcon entry={entry} />
                           <span>{entry.name}</span>
@@ -818,10 +818,10 @@ export function FileWorkspace({
                         ) : null}
                       </div>
                     </td>
-                    <td className="py-2 px-3 text-xs text-[#5F6368] tabular-nums">
+                    <td className="py-2 px-3 text-xs text-[#5F6368] dark:text-[#94A3B8] tabular-nums">
                       {entry.isDir ? "-" : formatBytes(entry.size)}
                     </td>
-                    <td className="py-2 px-3 text-xs text-[#5F6368] tabular-nums">
+                    <td className="py-2 px-3 text-xs text-[#5F6368] dark:text-[#94A3B8] tabular-nums">
                       {formatDate(entry.updatedAt)}
                     </td>
                     <td className="py-2 px-3 text-right">
