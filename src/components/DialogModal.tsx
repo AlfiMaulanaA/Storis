@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export function FormDialog({
   open,
@@ -28,9 +28,13 @@ export function FormDialog({
   onClose: () => void;
 }) {
   const [value, setValue] = useState(initialValue);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (open) setValue(initialValue);
+    if (open) {
+      setValue(initialValue);
+      requestAnimationFrame(() => inputRef.current?.focus());
+    }
   }, [open, initialValue]);
 
   useEffect(() => {
@@ -54,12 +58,16 @@ export function FormDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      onClick={onClose}
     >
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6">
+      <div
+        className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 relative z-[101]"
+        onClick={(e) => e.stopPropagation()}
+      >
         <h2 className="text-lg font-medium text-[#1F1F1F]">{title}</h2>
         {description ? (
           <p className="mt-1 text-sm text-[#5F6368]">{description}</p>
@@ -74,6 +82,7 @@ export function FormDialog({
               {label}
             </label>
             <input
+              ref={inputRef}
               id="dialog-form-input"
               type="text"
               autoFocus
@@ -138,12 +147,16 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      onClick={onClose}
     >
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6">
+      <div
+        className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 relative z-[101]"
+        onClick={(e) => e.stopPropagation()}
+      >
         <h2 className="text-lg font-medium text-[#1F1F1F]">{title}</h2>
         <p className="mt-2 text-sm text-[#5F6368]">{message}</p>
 

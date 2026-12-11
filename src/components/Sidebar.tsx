@@ -75,6 +75,7 @@ export function Sidebar({
                 type="button"
                 onClick={() => {
                   setMenuOpen(false);
+                  onCloseDrawer();
                   onCreateFolder();
                 }}
                 className="w-full min-h-[44px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] flex items-center gap-3 cursor-pointer"
@@ -90,6 +91,7 @@ export function Sidebar({
                 type="button"
                 onClick={() => {
                   setMenuOpen(false);
+                  onCloseDrawer();
                   onTriggerUploadFiles();
                 }}
                 className="w-full min-h-[44px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] flex items-center gap-3 cursor-pointer"
@@ -105,6 +107,7 @@ export function Sidebar({
                 type="button"
                 onClick={() => {
                   setMenuOpen(false);
+                  onCloseDrawer();
                   onTriggerUploadZip();
                 }}
                 className="w-full min-h-[44px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] flex items-center gap-3 cursor-pointer"
