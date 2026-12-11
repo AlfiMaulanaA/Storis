@@ -1,0 +1,79 @@
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { getDb } from "@/lib/db";
+import {
+  listDirectory,
+  createFolder,
+  renameOrMoveEntry,
+  searchEntries,
+  moveToTrash,
+  listTrash,
+  restoreFromTrash,
+  deleteTrashPermanently,
+  ConflictError,
+} from "@/lib/file-service";
+
+describe("file service and trash lifecycle", () => {
+  let root: string;
+  let dataDir: string;
+  let metaDir: string;
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), "storis-t4-"));
+    dataDir = path.join(root, "data");
+    metaDir = path.join(root, "meta");
+    fs.mkdirSync(path.join(dataDir, ".storis-trash"), { recursive: true });
+    fs.mkdirSync(path.join(dataDir, ".storis-tmp"), { recursive: true });
+  });
+
+  afterEach(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it("creates folders, hides system dirs, moves to trash, and restores without overwriting conflicts", async () => {
+    const db = getDb(metaDir);
+    await createFolder(dataDir, "", "Dokumen");
+    fs.writeFileSync(path.join(dataDir, "Dokumen/note.txt"), "hello");
+
+    const entries = await listDirectory(dataDir, "");
+    expect(entries.map((e) => e.name)).toEqual(["Dokumen"]);
+
+    const trashed = await moveToTrash(dataDir, db, "Dokumen/note.txt");
+    expect(fs.existsSync(path.join(dataDir, "Dokumen/note.txt"))).toBe(false);
+    expect(listTrash(db).map((t) => t.id)).toContain(trashed.id);
+
+    // Create collision before restore -> must throw ConflictError
+    fs.writeFileSync(path.join(dataDir, "Dokumen/note.txt"), "new-content");
+    await expect(restoreFromTrash(dataDir, db, trashed.id)).rejects.toThrow(
+      ConflictError
+    );
+
+    // Remove collision -> restore succeeds
+    fs.unlinkSync(path.join(dataDir, "Dokumen/note.txt"));
+    await restoreFromTrash(dataDir, db, trashed.id);
+    expect(fs.readFileSync(path.join(dataDir, "Dokumen/note.txt"), "utf8")).toBe(
+      "hello"
+    );
+
+    const trashed2 = await moveToTrash(dataDir, db, "Dokumen/note.txt");
+    await deleteTrashPermanently(dataDir, db, trashed2.id);
+    expect(fs.existsSync(path.join(dataDir, ".storis-trash", trashed2.id))).toBe(
+      false
+    );
+  });
+
+  it("renames, moves, and searches entries while skipping hidden system dirs", async () => {
+    await createFolder(dataDir, "", "Foto");
+    fs.writeFileSync(path.join(dataDir, "Foto/liburan.jpg"), "img");
+    fs.writeFileSync(path.join(dataDir, ".storis-tmp/liburan-tmp.jpg"), "tmp");
+
+    await renameOrMoveEntry(dataDir, "Foto/liburan.jpg", "Foto/pantai.jpg");
+    const found = await searchEntries(dataDir, "pantai");
+    expect(found.map((f) => f.path)).toEqual(["Foto/pantai.jpg"]);
+
+    const hiddenSearch = await searchEntries(dataDir, "liburan-tmp");
+    expect(hiddenSearch).toEqual([]);
+  });
+});
