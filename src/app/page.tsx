@@ -27,6 +27,7 @@ import {
 import { MoveDialog } from "@/components/MoveDialog";
 import { SettingsModal } from "@/components/SettingsModal";
 import { DuplicatesModal } from "@/components/DuplicatesModal";
+import { ServerStatusModal } from "@/components/ServerStatusModal";
 import { DICT, type Locale } from "@/lib/i18n";
 import { formatBytes, formatDate } from "@/lib/format";
 
@@ -59,6 +60,7 @@ export default function HomePage() {
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [newTextFileOpen, setNewTextFileOpen] = useState(false);
   const [duplicatesOpen, setDuplicatesOpen] = useState(false);
+  const [serverStatusOpen, setServerStatusOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<FileEntry | null>(null);
   const [detailsTarget, setDetailsTarget] = useState<FileEntry | null>(null);
@@ -733,6 +735,7 @@ export default function HomePage() {
             setCurrentPath(folderPath);
           }}
           onOpenDuplicates={() => setDuplicatesOpen(true)}
+          onOpenServerStatus={() => setServerStatusOpen(true)}
           quota={quota}
           drawerOpen={drawerOpen}
           onCloseDrawer={() => setDrawerOpen(false)}
@@ -981,6 +984,12 @@ export default function HomePage() {
           await deletePaths([p]);
         }}
         onClose={() => setDuplicatesOpen(false)}
+        t={t}
+      />
+
+      <ServerStatusModal
+        open={serverStatusOpen}
+        onClose={() => setServerStatusOpen(false)}
         t={t}
       />
 

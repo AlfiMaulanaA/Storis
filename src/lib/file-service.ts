@@ -296,6 +296,60 @@ export async function findDuplicateFiles(
   return groups.sort((a, b) => b.size - a.size);
 }
 
+export async function getStorageBreakdown(dataDir: string): Promise<{
+  categories: Record<string, number>;
+  trashBytes: number;
+}> {
+  const categories: Record<string, number> = {
+    image: 0,
+    video: 0,
+    audio: 0,
+    document: 0,
+    archive: 0,
+    other: 0,
+  };
+
+  async function walk(dir: string) {
+    const items = await fs.promises.readdir(dir, { withFileTypes: true });
+    for (const item of items) {
+      if (isHiddenSystemEntry(item.name) || item.isSymbolicLink()) continue;
+      const full = path.join(dir, item.name);
+      let stat: fs.Stats;
+      try {
+        stat = await fs.promises.lstat(full);
+      } catch {
+        continue;
+      }
+      if (stat.isSymbolicLink()) continue;
+      if (stat.isDirectory()) {
+        await walk(full);
+        continue;
+      }
+      const mime = guessMimeType(item.name);
+      if (mime.startsWith("image/")) categories.image += stat.size;
+      else if (mime.startsWith("video/")) categories.video += stat.size;
+      else if (mime.startsWith("audio/")) categories.audio += stat.size;
+      else if (mime === "application/zip") categories.archive += stat.size;
+      else if (
+        mime === "application/pdf" ||
+        mime.startsWith("text/") ||
+        mime.includes("json")
+      )
+        categories.document += stat.size;
+      else categories.other += stat.size;
+    }
+  }
+
+  await walk(dataDir);
+
+  const trashDir = path.join(dataDir, ".storis-trash");
+  const trashBytes = fs.existsSync(trashDir)
+    ? await computeSizeRecursive(trashDir)
+    : 0;
+
+  return { categories, trashBytes };
+}
+
 export async function createFolder(
   dataDir: string,
   relParent: string,

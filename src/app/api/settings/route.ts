@@ -8,6 +8,7 @@ import {
   setTrashRetentionDays,
   updateOwnerPassword,
 } from "@/lib/settings-service";
+import { logActivity } from "@/lib/server-status";
 import { toErrorResponse } from "@/lib/api-error";
 
 export const runtime = "nodejs";
@@ -38,10 +39,12 @@ export async function PATCH(request: NextRequest) {
 
     if (body.quotaPercent !== undefined) {
       setQuotaPercent(db, Number(body.quotaPercent));
+      logActivity(db, "update_quota", `${body.quotaPercent}%`);
     }
 
     if (body.trashRetentionDays !== undefined) {
       setTrashRetentionDays(db, Number(body.trashRetentionDays));
+      logActivity(db, "update_retention", `${body.trashRetentionDays}d`);
     }
 
     if (body.newPassword !== undefined) {
@@ -51,6 +54,7 @@ export async function PATCH(request: NextRequest) {
         body.newPassword,
         cfg.password
       );
+      logActivity(db, "update_password", "owner");
     }
 
     return NextResponse.json({

@@ -61,6 +61,14 @@ export function getDb(metaDir?: string): Database.Database {
       path TEXT PRIMARY KEY,
       starred_at INTEGER NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS activity_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      action TEXT NOT NULL,
+      target TEXT NOT NULL,
+      detail TEXT,
+      created_at INTEGER NOT NULL
+    );
   `);
 
   dbCache.set(dbPath, db);

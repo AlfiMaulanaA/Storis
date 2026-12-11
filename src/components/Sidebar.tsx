@@ -22,6 +22,7 @@ export function Sidebar({
   onSelectCategory,
   onSelectFolder,
   onOpenDuplicates,
+  onOpenServerStatus,
   quota,
   drawerOpen,
   onCloseDrawer,
@@ -40,6 +41,7 @@ export function Sidebar({
   onSelectCategory: (cat: FileTypeFilter) => void;
   onSelectFolder: (folderPath: string) => void;
   onOpenDuplicates: () => void;
+  onOpenServerStatus: () => void;
   quota: QuotaInfo | null;
   drawerOpen: boolean;
   onCloseDrawer: () => void;
@@ -272,6 +274,23 @@ export function Sidebar({
               <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
             </svg>
             <span>{t.duplicatesTitle}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onCloseDrawer();
+              onOpenServerStatus();
+            }}
+            className={navClass(false)}
+          >
+            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="2" y="3" width="20" height="8" rx="2" />
+              <rect x="2" y="13" width="20" height="8" rx="2" />
+              <circle cx="6" cy="7" r="1" fill="currentColor" />
+              <circle cx="6" cy="17" r="1" fill="currentColor" />
+            </svg>
+            <span>{t.serverStatusTitle}</span>
           </button>
         </nav>
 

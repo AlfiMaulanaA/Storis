@@ -36,6 +36,14 @@ export interface Messages {
   importZip: string;
   duplicate: string;
   duplicatesTitle: string;
+  serverStatusTitle: string;
+  hostLabel: string;
+  memoryLabel: string;
+  uptimeLabel: string;
+  loadLabel: string;
+  storageBreakdownTitle: string;
+  recentActivityTitle: string;
+  noActivityYet: string;
   duplicatesEmpty: string;
   scanningDuplicates: string;
   prevItem: string;
@@ -207,6 +215,14 @@ export const DICT: Record<Locale, Messages> = {
     importZip: "Import & extract ZIP",
     duplicate: "Make a copy",
     duplicatesTitle: "Duplicate files",
+    serverStatusTitle: "Server status",
+    hostLabel: "Host",
+    memoryLabel: "Memory",
+    uptimeLabel: "Uptime",
+    loadLabel: "CPU Load",
+    storageBreakdownTitle: "Storage breakdown",
+    recentActivityTitle: "Recent activity",
+    noActivityYet: "No activity recorded yet.",
     duplicatesEmpty: "No duplicate files found.",
     scanningDuplicates: "Scanning files...",
     prevItem: "Previous",
@@ -378,6 +394,14 @@ export const DICT: Record<Locale, Messages> = {
     importZip: "Import & ekstrak ZIP",
     duplicate: "Duplikat",
     duplicatesTitle: "File duplikat",
+    serverStatusTitle: "Status server",
+    hostLabel: "Host",
+    memoryLabel: "Memori",
+    uptimeLabel: "Uptime",
+    loadLabel: "Beban CPU",
+    storageBreakdownTitle: "Rincian penyimpanan",
+    recentActivityTitle: "Aktivitas terbaru",
+    noActivityYet: "Belum ada aktivitas tercatat.",
     duplicatesEmpty: "Tidak ditemukan file duplikat.",
     scanningDuplicates: "Memindai file...",
     prevItem: "Sebelumnya",
