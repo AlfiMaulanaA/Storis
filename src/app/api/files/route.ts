@@ -1,0 +1,76 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getConfig } from "@/lib/config";
+import { getDb } from "@/lib/db";
+import {
+  createFolder,
+  listDirectory,
+  moveToTrash,
+  renameOrMoveEntry,
+} from "@/lib/file-service";
+import { toErrorResponse } from "@/lib/api-error";
+
+export const runtime = "nodejs";
+
+export async function GET(request: NextRequest) {
+  try {
+    const cfg = getConfig();
+    const relPath = request.nextUrl.searchParams.get("path") || "";
+    const entries = await listDirectory(cfg.dataDir, relPath);
+    return NextResponse.json({ path: relPath, entries });
+  } catch (err) {
+    return toErrorResponse(err);
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const cfg = getConfig();
+    const body = (await request.json()) as { path?: string; name?: string };
+    const entry = await createFolder(
+      cfg.dataDir,
+      body.path || "",
+      body.name || ""
+    );
+    return NextResponse.json({ entry }, { status: 201 });
+  } catch (err) {
+    return toErrorResponse(err);
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  try {
+    const cfg = getConfig();
+    const body = (await request.json()) as {
+      sourcePath?: string;
+      targetPath?: string;
+    };
+    const entry = await renameOrMoveEntry(
+      cfg.dataDir,
+      body.sourcePath || "",
+      body.targetPath || ""
+    );
+    return NextResponse.json({ entry });
+  } catch (err) {
+    return toErrorResponse(err);
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const cfg = getConfig();
+    const db = getDb(cfg.metaDir);
+    const body = (await request.json()) as { paths?: string[]; path?: string };
+    const targets = Array.isArray(body.paths)
+      ? body.paths
+      : body.path
+        ? [body.path]
+        : [];
+    const trashed = [];
+    for (const p of targets) {
+      trashed.push(await moveToTrash(cfg.dataDir, db, p));
+    }
+    return NextResponse.json({ trashed });
+  } catch (err) {
+    return toErrorResponse(err);
+  }
+}

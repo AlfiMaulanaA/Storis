@@ -1,0 +1,10 @@
+node_modules
+.next
+.git
+.superpowers
+dev-storage
+dev-meta
+.env
+.env.local
+tests
+docs

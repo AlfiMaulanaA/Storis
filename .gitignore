@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.superpowers/
+.env
+.env.local
+dev-storage/
+dev-meta/
+*.tsbuildinfo
+next-env.d.ts
