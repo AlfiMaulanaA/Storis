@@ -1,5 +1,6 @@
 "use client";
 
+import type { Messages } from "@/lib/i18n";
 import { formatBytes } from "@/lib/format";
 
 export interface QuotaInfo {
@@ -11,12 +12,18 @@ export interface QuotaInfo {
   usagePercentOfTotal: number;
 }
 
-export function StorageWidget({ quota }: { quota: QuotaInfo | null }) {
+export function StorageWidget({
+  quota,
+  t,
+}: {
+  quota: QuotaInfo | null;
+  t: Messages;
+}) {
   if (!quota) {
     return (
       <div className="px-2 pt-3 border-t border-[#E5E9F0]">
-        <p className="text-xs font-medium text-[#444746]">Penyimpanan</p>
-        <p className="mt-1 text-xs text-[#747775]">Memuat kapasitas...</p>
+        <p className="text-xs font-medium text-[#444746]">{t.storage}</p>
+        <p className="mt-1 text-xs text-[#747775]">{t.loadingStorage}</p>
       </div>
     );
   }
@@ -36,7 +43,7 @@ export function StorageWidget({ quota }: { quota: QuotaInfo | null }) {
   return (
     <div className="px-2 pt-4 border-t border-[#E5E9F0]">
       <div className="flex items-center justify-between text-xs">
-        <span className="font-medium text-[#1F1F1F]">Penyimpanan</span>
+        <span className="font-medium text-[#1F1F1F]">{t.storage}</span>
         <span className="text-[#5F6368] tabular-nums">
           {quota.usagePercentOfTotal.toFixed(1)}% / 80%
         </span>
@@ -56,11 +63,10 @@ export function StorageWidget({ quota }: { quota: QuotaInfo | null }) {
       </div>
 
       <p className="mt-2 text-xs text-[#444746] tabular-nums">
-        {formatBytes(quota.usedBytes)} dari {formatBytes(quota.maxAllowedBytes)}{" "}
-        terpakai
+        {t.usedOf(formatBytes(quota.usedBytes), formatBytes(quota.maxAllowedBytes))}
       </p>
       <p className="mt-0.5 text-[11px] text-[#747775] tabular-nums">
-        Sisa kuota {formatBytes(quota.remainingQuotaBytes)}
+        {t.remainingQuota(formatBytes(quota.remainingQuotaBytes))}
       </p>
     </div>
   );

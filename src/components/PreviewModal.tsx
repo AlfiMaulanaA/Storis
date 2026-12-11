@@ -2,14 +2,17 @@
 
 import { useEffect, useState } from "react";
 import type { FileEntry } from "@/lib/file-service";
+import type { Messages } from "@/lib/i18n";
 import { formatBytes } from "@/lib/format";
 
 export function PreviewModal({
   entry,
   onClose,
+  t,
 }: {
   entry: FileEntry | null;
   onClose: () => void;
+  t: Messages;
 }) {
   const [videoError, setVideoError] = useState(false);
   const [textContent, setTextContent] = useState<string | null>(null);
@@ -65,14 +68,14 @@ export function PreviewModal({
               href={downloadUrl}
               className="min-h-[40px] px-4 rounded-full bg-[#0B57D0] text-white text-sm font-medium inline-flex items-center hover:bg-[#0842A0]"
             >
-              Download
+              {t.download}
             </a>
             <button
               type="button"
               onClick={onClose}
               className="min-h-[40px] px-4 rounded-full text-sm font-medium text-[#444746] hover:bg-[#F0F4F9] cursor-pointer"
             >
-              Tutup
+              {t.close}
             </button>
           </div>
         </div>
@@ -90,16 +93,16 @@ export function PreviewModal({
             videoError ? (
               <div className="text-center max-w-sm">
                 <p className="text-sm text-[#1F1F1F] font-medium">
-                  Format atau codec video ini tidak didukung oleh browser.
+                  {t.unsupportedCodec}
                 </p>
                 <p className="mt-1 text-xs text-[#5F6368]">
-                  Anda tetap dapat mengunduh file aslinya untuk diputar di perangkat.
+                  {t.unsupportedCodecHint}
                 </p>
                 <a
                   href={downloadUrl}
                   className="mt-4 inline-flex items-center min-h-[44px] px-5 rounded-full bg-[#0B57D0] text-white text-sm font-medium hover:bg-[#0842A0]"
                 >
-                  Download Video
+                  {t.downloadVideo}
                 </a>
               </div>
             ) : (
@@ -124,14 +127,12 @@ export function PreviewModal({
             </pre>
           ) : (
             <div className="text-center">
-              <p className="text-sm text-[#5F6368]">
-                Preview tidak tersedia untuk jenis file ini.
-              </p>
+              <p className="text-sm text-[#5F6368]">{t.previewUnavailable}</p>
               <a
                 href={downloadUrl}
                 className="mt-3 inline-flex items-center min-h-[44px] px-5 rounded-full bg-[#0B57D0] text-white text-sm font-medium hover:bg-[#0842A0]"
               >
-                Download File
+                {t.downloadFile}
               </a>
             </div>
           )}

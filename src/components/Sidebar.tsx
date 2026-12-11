@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { Messages } from "@/lib/i18n";
 import { StorageWidget, type QuotaInfo } from "@/components/StorageWidget";
 
 export type NavSection = "drive" | "trash";
@@ -14,6 +15,7 @@ export function Sidebar({
   onCreateFolder,
   onTriggerUploadFiles,
   onTriggerUploadZip,
+  t,
 }: {
   activeSection: NavSection;
   onSelectSection: (s: NavSection) => void;
@@ -23,6 +25,7 @@ export function Sidebar({
   onCreateFolder: () => void;
   onTriggerUploadFiles: () => void;
   onTriggerUploadZip: () => void;
+  t: Messages;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -63,7 +66,7 @@ export function Sidebar({
             <svg className="w-5 h-5 text-[#0B57D0]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <path d="M12 5v14M5 12h14" strokeLinecap="round" />
             </svg>
-            <span>Baru</span>
+            <span>{t.newBtn}</span>
           </button>
 
           {menuOpen ? (
@@ -80,7 +83,7 @@ export function Sidebar({
                   <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
                   <path d="M12 11v6M9 14h6" strokeLinecap="round" />
                 </svg>
-                <span>Folder baru</span>
+                <span>{t.newFolder}</span>
               </button>
               <div className="my-1 border-t border-[#E5E9F0]" />
               <button
@@ -96,7 +99,7 @@ export function Sidebar({
                   <polyline points="17 8 12 3 7 8" />
                   <line x1="12" y1="3" x2="12" y2="15" />
                 </svg>
-                <span>Upload file</span>
+                <span>{t.uploadFiles}</span>
               </button>
               <button
                 type="button"
@@ -109,13 +112,13 @@ export function Sidebar({
                 <svg className="w-4 h-4 text-[#5F6368]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4" />
                 </svg>
-                <span>Import & ekstrak ZIP</span>
+                <span>{t.importZip}</span>
               </button>
             </div>
           ) : null}
         </div>
 
-        <nav aria-label="Menu utama" className="mt-5 space-y-1">
+        <nav aria-label="Main navigation" className="mt-5 space-y-1">
           <button
             type="button"
             onClick={() => {
@@ -131,7 +134,7 @@ export function Sidebar({
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
               <path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" />
             </svg>
-            <span>Drive Saya</span>
+            <span>{t.myDrive}</span>
           </button>
 
           <button
@@ -150,12 +153,12 @@ export function Sidebar({
               <polyline points="3 6 5 6 21 6" />
               <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m5 0V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2" />
             </svg>
-            <span>Sampah</span>
+            <span>{t.trash}</span>
           </button>
         </nav>
       </div>
 
-      <StorageWidget quota={quota} />
+      <StorageWidget quota={quota} t={t} />
     </div>
   );
 
@@ -178,7 +181,7 @@ export function Sidebar({
               <button
                 type="button"
                 onClick={onCloseDrawer}
-                aria-label="Tutup menu"
+                aria-label={t.closeMenu}
                 className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-[#444746] hover:bg-[#E1E5EA] cursor-pointer"
               >
                 <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

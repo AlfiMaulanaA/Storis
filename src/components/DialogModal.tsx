@@ -9,7 +9,8 @@ export function FormDialog({
   label,
   placeholder,
   initialValue = "",
-  submitLabel = "Simpan",
+  submitLabel = "Save",
+  cancelLabel = "Cancel",
   allowEmpty = false,
   onSubmit,
   onClose,
@@ -21,6 +22,7 @@ export function FormDialog({
   placeholder?: string;
   initialValue?: string;
   submitLabel?: string;
+  cancelLabel?: string;
   allowEmpty?: boolean;
   onSubmit: (value: string) => void | Promise<void>;
   onClose: () => void;
@@ -88,7 +90,7 @@ export function FormDialog({
               onClick={onClose}
               className="min-h-[42px] px-4 rounded-full text-sm font-medium text-[#0B57D0] hover:bg-[#E8F0FE] cursor-pointer"
             >
-              Batal
+              {cancelLabel}
             </button>
             <button
               type="submit"
@@ -108,7 +110,8 @@ export function ConfirmDialog({
   open,
   title,
   message,
-  confirmLabel = "Konfirmasi",
+  confirmLabel = "Confirm",
+  cancelLabel = "Cancel",
   destructive = false,
   onConfirm,
   onClose,
@@ -117,6 +120,7 @@ export function ConfirmDialog({
   title: string;
   message: string;
   confirmLabel?: string;
+  cancelLabel?: string;
   destructive?: boolean;
   onConfirm: () => void | Promise<void>;
   onClose: () => void;
@@ -149,7 +153,7 @@ export function ConfirmDialog({
             onClick={onClose}
             className="min-h-[42px] px-4 rounded-full text-sm font-medium text-[#444746] hover:bg-[#F0F4F9] cursor-pointer"
           >
-            Batal
+            {cancelLabel}
           </button>
           <button
             type="button"

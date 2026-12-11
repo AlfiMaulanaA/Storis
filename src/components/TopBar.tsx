@@ -1,26 +1,34 @@
 "use client";
 
+import type { Locale, Messages } from "@/lib/i18n";
+
 export function TopBar({
   searchQuery,
   onSearchChange,
   viewMode,
   onToggleViewMode,
+  locale,
+  onToggleLocale,
   onOpenDrawer,
   onLogout,
+  t,
 }: {
   searchQuery: string;
   onSearchChange: (q: string) => void;
   viewMode: "grid" | "list";
   onToggleViewMode: () => void;
+  locale: Locale;
+  onToggleLocale: () => void;
   onOpenDrawer: () => void;
   onLogout: () => void;
+  t: Messages;
 }) {
   return (
     <header className="h-16 bg-[#F7F9FC] px-3 sm:px-5 flex items-center gap-3 sticky top-0 z-20">
       <button
         type="button"
         onClick={onOpenDrawer}
-        aria-label="Buka menu navigasi"
+        aria-label={t.openMenu}
         className="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-[#444746] hover:bg-[#E1E5EA] cursor-pointer"
       >
         <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -54,14 +62,14 @@ export function TopBar({
             <path d="m20 20-3.5-3.5" strokeLinecap="round" />
           </svg>
           <label htmlFor="storis-search" className="sr-only">
-            Cari file atau folder
+            {t.searchPlaceholder}
           </label>
           <input
             id="storis-search"
             type="search"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Telusuri di Storis"
+            placeholder={t.searchPlaceholder}
             className="w-full h-11 pl-11 pr-4 rounded-full bg-[#E9EEF6] text-sm text-[#1F1F1F] placeholder-[#5F6368] transition-all focus:bg-white focus:shadow-md focus:outline-none"
           />
         </div>
@@ -71,12 +79,12 @@ export function TopBar({
         <div
           className="inline-flex rounded-full border border-[#C4C7C5] bg-white overflow-hidden"
           role="group"
-          aria-label="Mode tampilan"
+          aria-label="View mode"
         >
           <button
             type="button"
             onClick={() => viewMode !== "list" && onToggleViewMode()}
-            aria-label="Tampilan daftar"
+            aria-label={t.listView}
             aria-pressed={viewMode === "list"}
             className={`min-w-[44px] h-9 px-3 flex items-center justify-center transition-colors cursor-pointer ${
               viewMode === "list"
@@ -91,7 +99,7 @@ export function TopBar({
           <button
             type="button"
             onClick={() => viewMode !== "grid" && onToggleViewMode()}
-            aria-label="Tampilan grid"
+            aria-label={t.gridView}
             aria-pressed={viewMode === "grid"}
             className={`min-w-[44px] h-9 px-3 flex items-center justify-center border-l border-[#C4C7C5] transition-colors cursor-pointer ${
               viewMode === "grid"
@@ -110,10 +118,19 @@ export function TopBar({
 
         <button
           type="button"
+          onClick={onToggleLocale}
+          aria-label="Switch language"
+          className="min-h-[36px] px-3 rounded-full border border-[#C4C7C5] bg-white text-xs font-semibold text-[#444746] hover:bg-[#F0F4F9] cursor-pointer"
+        >
+          {locale === "en" ? "EN" : "ID"}
+        </button>
+
+        <button
+          type="button"
           onClick={onLogout}
           className="min-h-[40px] px-3.5 rounded-full text-sm font-medium text-[#444746] hover:bg-[#E1E5EA] hover:text-[#1F1F1F] transition-colors cursor-pointer"
         >
-          Keluar
+          {t.signOut}
         </button>
       </div>
     </header>

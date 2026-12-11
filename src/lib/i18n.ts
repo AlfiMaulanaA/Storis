@@ -1,0 +1,282 @@
+export type Locale = "en" | "id";
+
+export interface Messages {
+  // Auth / Login
+  personalNas: string;
+  signInTitle: string;
+  signInSubtitle: string;
+  passwordLabel: string;
+  passwordPlaceholder: string;
+  showPassword: string;
+  hidePassword: string;
+  signInBtn: string;
+  checkingBtn: string;
+  signInFailed: string;
+  serverUnreachable: string;
+  // TopBar & Sidebar
+  searchPlaceholder: string;
+  listView: string;
+  gridView: string;
+  signOut: string;
+  newBtn: string;
+  newFolder: string;
+  uploadFiles: string;
+  importZip: string;
+  myDrive: string;
+  trash: string;
+  closeMenu: string;
+  openMenu: string;
+  // Storage
+  storage: string;
+  loadingStorage: string;
+  usedOf: (used: string, max: string) => string;
+  remainingQuota: (rem: string) => string;
+  // Workspace
+  searchResults: string;
+  selectedCount: (n: number) => string;
+  downloadZip: string;
+  move: string;
+  delete: string;
+  cancel: string;
+  loadingFolder: string;
+  noSearchResults: string;
+  emptyFolder: string;
+  emptyFolderHint: string;
+  folders: string;
+  files: string;
+  rename: string;
+  nameCol: string;
+  sizeCol: string;
+  modifiedCol: string;
+  actionsCol: string;
+  // Trash
+  trashHint: string;
+  emptyTrash: string;
+  loadingTrash: string;
+  trashEmpty: string;
+  trashEmptyHint: string;
+  originalLocation: string;
+  deletedAt: string;
+  restore: string;
+  deleteForever: string;
+  // Dialogs
+  newFolderTitle: string;
+  folderNameLabel: string;
+  folderNamePlaceholder: string;
+  createBtn: string;
+  renameTitle: string;
+  newNameLabel: string;
+  saveBtn: string;
+  moveTitle: (n: number) => string;
+  moveDesc: string;
+  destFolderLabel: string;
+  destFolderPlaceholder: string;
+  moveBtn: string;
+  deletePermanentTitle: string;
+  deletePermanentMsg: string;
+  emptyTrashTitle: string;
+  emptyTrashMsg: string;
+  moveToTrashTitle: (n: number) => string;
+  moveToTrashMsg: string;
+  moveToTrashBtn: string;
+  // Preview & Upload
+  download: string;
+  close: string;
+  unsupportedCodec: string;
+  unsupportedCodecHint: string;
+  downloadVideo: string;
+  previewUnavailable: string;
+  downloadFile: string;
+  uploadingCount: (n: number) => string;
+  clear: string;
+  done: string;
+  failed: string;
+}
+
+export const DICT: Record<Locale, Messages> = {
+  en: {
+    personalNas: "Personal NAS",
+    signInTitle: "Sign in to your Drive",
+    signInSubtitle: "Enter the owner password to access local storage.",
+    passwordLabel: "Password",
+    passwordPlaceholder: "Enter password",
+    showPassword: "Show",
+    hidePassword: "Hide",
+    signInBtn: "Sign in",
+    checkingBtn: "Checking...",
+    signInFailed: "Sign in failed",
+    serverUnreachable: "Unable to connect to server",
+    searchPlaceholder: "Search in Storis",
+    listView: "List view",
+    gridView: "Grid view",
+    signOut: "Sign out",
+    newBtn: "New",
+    newFolder: "New folder",
+    uploadFiles: "Upload files",
+    importZip: "Import & extract ZIP",
+    myDrive: "My Drive",
+    trash: "Trash",
+    closeMenu: "Close menu",
+    openMenu: "Open navigation menu",
+    storage: "Storage",
+    loadingStorage: "Loading capacity...",
+    usedOf: (used, max) => `${used} of ${max} used`,
+    remainingQuota: (rem) => `${rem} remaining`,
+    searchResults: "Search results",
+    selectedCount: (n) => `${n} selected`,
+    downloadZip: "Download ZIP",
+    move: "Move",
+    delete: "Delete",
+    cancel: "Cancel",
+    loadingFolder: "Loading folder...",
+    noSearchResults: "No matching files or folders",
+    emptyFolder: "This folder is empty",
+    emptyFolderHint: "Drag and drop files here or click upload to store data.",
+    folders: "Folders",
+    files: "Files",
+    rename: "Rename",
+    nameCol: "Name",
+    sizeCol: "Size",
+    modifiedCol: "Last modified",
+    actionsCol: "Actions",
+    trashHint:
+      "Items in Trash still count toward the 80% storage limit until permanently deleted.",
+    emptyTrash: "Empty Trash",
+    loadingTrash: "Loading Trash...",
+    trashEmpty: "Trash is empty",
+    trashEmptyHint:
+      "Files or folders you delete will appear here before permanent removal.",
+    originalLocation: "Original location",
+    deletedAt: "Deleted",
+    restore: "Restore",
+    deleteForever: "Delete forever",
+    newFolderTitle: "New folder",
+    folderNameLabel: "Folder name",
+    folderNamePlaceholder: "e.g. Vacation Photos",
+    createBtn: "Create",
+    renameTitle: "Rename",
+    newNameLabel: "New name",
+    saveBtn: "Save",
+    moveTitle: (n) => `Move ${n} item${n > 1 ? "s" : ""}`,
+    moveDesc:
+      "Enter the destination folder path inside My Drive (leave empty for root).",
+    destFolderLabel: "Destination folder",
+    destFolderPlaceholder: "e.g. Documents/2026",
+    moveBtn: "Move",
+    deletePermanentTitle: "Delete forever?",
+    deletePermanentMsg:
+      "This item will be permanently deleted from disk and cannot be recovered.",
+    emptyTrashTitle: "Empty Trash?",
+    emptyTrashMsg:
+      "All items in Trash will be permanently deleted from disk and cannot be recovered.",
+    moveToTrashTitle: (n) => `Move ${n} item${n > 1 ? "s" : ""} to Trash?`,
+    moveToTrashMsg:
+      "Items moved to Trash can still be restored until permanently deleted.",
+    moveToTrashBtn: "Move to Trash",
+    download: "Download",
+    close: "Close",
+    unsupportedCodec: "This video format or codec is not supported by your browser.",
+    unsupportedCodecHint: "You can still download the original file to play it locally.",
+    downloadVideo: "Download video",
+    previewUnavailable: "Preview is not available for this file type.",
+    downloadFile: "Download file",
+    uploadingCount: (n) => `Uploading (${n})`,
+    clear: "Clear",
+    done: "Done",
+    failed: "Failed",
+  },
+  id: {
+    personalNas: "Personal NAS",
+    signInTitle: "Masuk ke Drive Anda",
+    signInSubtitle: "Masukkan password pemilik untuk mengakses penyimpanan lokal.",
+    passwordLabel: "Password",
+    passwordPlaceholder: "Masukkan password",
+    showPassword: "Lihat",
+    hidePassword: "Sembunyi",
+    signInBtn: "Masuk",
+    checkingBtn: "Memeriksa...",
+    signInFailed: "Gagal masuk",
+    serverUnreachable: "Tidak dapat terhubung ke server",
+    searchPlaceholder: "Telusuri di Storis",
+    listView: "Tampilan daftar",
+    gridView: "Tampilan grid",
+    signOut: "Keluar",
+    newBtn: "Baru",
+    newFolder: "Folder baru",
+    uploadFiles: "Upload file",
+    importZip: "Import & ekstrak ZIP",
+    myDrive: "Drive Saya",
+    trash: "Sampah",
+    closeMenu: "Tutup menu",
+    openMenu: "Buka menu navigasi",
+    storage: "Penyimpanan",
+    loadingStorage: "Memuat kapasitas...",
+    usedOf: (used, max) => `${used} dari ${max} terpakai`,
+    remainingQuota: (rem) => `Sisa kuota ${rem}`,
+    searchResults: "Hasil Pencarian",
+    selectedCount: (n) => `${n} dipilih`,
+    downloadZip: "Download ZIP",
+    move: "Pindah",
+    delete: "Hapus",
+    cancel: "Batal",
+    loadingFolder: "Memuat isi folder...",
+    noSearchResults: "Tidak ada hasil yang cocok",
+    emptyFolder: "Folder ini kosong",
+    emptyFolderHint:
+      "Seret file ke area ini atau tekan tombol upload untuk menyimpan file.",
+    folders: "Folder",
+    files: "File",
+    rename: "Rename",
+    nameCol: "Nama",
+    sizeCol: "Ukuran",
+    modifiedCol: "Terakhir diubah",
+    actionsCol: "Aksi",
+    trashHint:
+      "Item di Sampah tetap dihitung ke dalam batas kuota 80% sampai dihapus permanen.",
+    emptyTrash: "Kosongkan Sampah",
+    loadingTrash: "Memuat isi Sampah...",
+    trashEmpty: "Sampah kosong",
+    trashEmptyHint:
+      "File atau folder yang Anda hapus akan muncul di sini sebelum dihapus permanen.",
+    originalLocation: "Lokasi Asal",
+    deletedAt: "Dihapus",
+    restore: "Pulihkan",
+    deleteForever: "Hapus Permanen",
+    newFolderTitle: "Folder baru",
+    folderNameLabel: "Nama folder",
+    folderNamePlaceholder: "Misal: Foto Liburan",
+    createBtn: "Buat",
+    renameTitle: "Ubah nama",
+    newNameLabel: "Nama baru",
+    saveBtn: "Simpan",
+    moveTitle: (n) => `Pindahkan ${n} item`,
+    moveDesc:
+      "Masukkan path folder tujuan di dalam Drive Saya (kosongkan untuk memindahkan ke root).",
+    destFolderLabel: "Folder tujuan",
+    destFolderPlaceholder: "Contoh: Dokumen/2026",
+    moveBtn: "Pindahkan",
+    deletePermanentTitle: "Hapus permanen?",
+    deletePermanentMsg:
+      "Item ini akan dihapus permanen dari disk dan tidak bisa dipulihkan lagi.",
+    emptyTrashTitle: "Kosongkan Sampah?",
+    emptyTrashMsg:
+      "Seluruh item di Sampah akan dihapus permanen dari disk dan tidak bisa dipulihkan lagi.",
+    moveToTrashTitle: (n) => `Pindahkan ${n} item ke Sampah?`,
+    moveToTrashMsg:
+      "Item yang dipindahkan ke Sampah masih bisa dipulihkan kapan saja sebelum dihapus permanen.",
+    moveToTrashBtn: "Pindahkan ke Sampah",
+    download: "Download",
+    close: "Tutup",
+    unsupportedCodec:
+      "Format atau codec video ini tidak didukung oleh browser.",
+    unsupportedCodecHint:
+      "Anda tetap dapat mengunduh file aslinya untuk diputar di perangkat.",
+    downloadVideo: "Download Video",
+    previewUnavailable: "Preview tidak tersedia untuk jenis file ini.",
+    downloadFile: "Download File",
+    uploadingCount: (n) => `Mengupload (${n})`,
+    clear: "Bersihkan",
+    done: "Selesai",
+    failed: "Gagal",
+  },
+};

@@ -1,6 +1,7 @@
 "use client";
 
 import type { FileEntry } from "@/lib/file-service";
+import type { Messages } from "@/lib/i18n";
 import { formatBytes, formatDate } from "@/lib/format";
 
 function FileTypeBadge({ entry }: { entry: FileEntry }) {
@@ -77,6 +78,7 @@ export function FileWorkspace({
   onExportZip,
   onDropFiles,
   onTriggerUploadFiles,
+  t,
 }: {
   currentPath: string;
   entries: FileEntry[];
@@ -94,6 +96,7 @@ export function FileWorkspace({
   onExportZip: () => void;
   onDropFiles: (files: FileList) => void;
   onTriggerUploadFiles: () => void;
+  t: Messages;
 }) {
   const parts = currentPath ? currentPath.split("/").filter(Boolean) : [];
   const selectedCount = selectedPaths.size;
@@ -125,7 +128,7 @@ export function FileWorkspace({
                 : "text-[#5F6368] hover:bg-[#F0F4F9]"
             }`}
           >
-            {isSearchMode ? "Hasil Pencarian" : "Drive Saya"}
+            {isSearchMode ? t.searchResults : t.myDrive}
           </button>
           {!isSearchMode &&
             parts.map((part, idx) => {
@@ -163,53 +166,51 @@ export function FileWorkspace({
               ×
             </button>
             <span className="text-xs font-medium text-[#1F1F1F] pr-2 tabular-nums">
-              {selectedCount} dipilih
+              {t.selectedCount(selectedCount)}
             </span>
             <button
               type="button"
               onClick={onExportZip}
               className="min-h-[36px] px-3 rounded-full bg-white text-xs font-medium text-[#1F1F1F] hover:bg-[#E1E5EA] cursor-pointer"
             >
-              Download ZIP
+              {t.downloadZip}
             </button>
             <button
               type="button"
               onClick={onMoveSelected}
               className="min-h-[36px] px-3 rounded-full bg-white text-xs font-medium text-[#1F1F1F] hover:bg-[#E1E5EA] cursor-pointer"
             >
-              Pindah
+              {t.move}
             </button>
             <button
               type="button"
               onClick={onDeleteSelected}
               className="min-h-[36px] px-3 rounded-full bg-white text-xs font-medium text-[#B3261E] hover:bg-[#FCE8E6] cursor-pointer"
             >
-              Hapus
+              {t.delete}
             </button>
           </div>
         ) : null}
       </div>
 
       {loading ? (
-        <div className="py-12 text-sm text-[#5F6368]">Memuat isi folder...</div>
+        <div className="py-12 text-sm text-[#5F6368]">{t.loadingFolder}</div>
       ) : entries.length === 0 ? (
         <div className="mt-6 p-12 rounded-2xl bg-[#F7F9FC] text-center">
           <p className="text-base font-medium text-[#1F1F1F]">
-            {isSearchMode
-              ? "Tidak ada hasil yang cocok"
-              : "Folder ini kosong"}
+            {isSearchMode ? t.noSearchResults : t.emptyFolder}
           </p>
           {!isSearchMode ? (
             <>
               <p className="mt-1 text-sm text-[#5F6368]">
-                Seret file ke area ini atau tekan tombol upload untuk menyimpan file.
+                {t.emptyFolderHint}
               </p>
               <button
                 type="button"
                 onClick={onTriggerUploadFiles}
                 className="mt-5 min-h-[44px] px-6 rounded-full bg-[#0B57D0] text-white text-sm font-medium hover:bg-[#0842A0] transition-colors cursor-pointer"
               >
-                Upload File
+                {t.uploadFiles}
               </button>
             </>
           ) : null}
@@ -219,7 +220,7 @@ export function FileWorkspace({
           {folders.length > 0 ? (
             <div>
               <h2 className="text-xs font-medium text-[#444746] mb-3 px-1">
-                Folder
+                {t.folders}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
                 {folders.map((folder) => {
@@ -267,7 +268,7 @@ export function FileWorkspace({
           {files.length > 0 ? (
             <div>
               <h2 className="text-xs font-medium text-[#444746] mb-3 px-1">
-                File
+                {t.files}
               </h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3.5">
                 {files.map((file) => {
@@ -347,10 +348,10 @@ export function FileWorkspace({
                 <th className="py-2.5 px-3 w-10">
                   <span className="sr-only">Pilih</span>
                 </th>
-                <th className="py-2.5 px-3 font-medium">Nama</th>
-                <th className="py-2.5 px-3 font-medium">Ukuran</th>
-                <th className="py-2.5 px-3 font-medium">Terakhir diubah</th>
-                <th className="py-2.5 px-3 font-medium text-right">Aksi</th>
+                <th className="py-2.5 px-3 font-medium">{t.nameCol}</th>
+                <th className="py-2.5 px-3 font-medium">{t.sizeCol}</th>
+                <th className="py-2.5 px-3 font-medium">{t.modifiedCol}</th>
+                <th className="py-2.5 px-3 font-medium text-right">{t.actionsCol}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E5E9F0]">

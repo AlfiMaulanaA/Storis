@@ -14,6 +14,7 @@ import {
 } from "@/components/UploadProgress";
 import { PreviewModal } from "@/components/PreviewModal";
 import { FormDialog, ConfirmDialog } from "@/components/DialogModal";
+import { DICT, type Locale } from "@/lib/i18n";
 
 const CHUNK_SIZE = 5 * 1024 * 1024; // 5 MB chunks
 
@@ -26,6 +27,7 @@ export default function HomePage() {
   const [quota, setQuota] = useState<QuotaInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [locale, setLocale] = useState<Locale>("en");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedPaths, setSelectedPaths] = useState<Set<string>>(new Set());
@@ -90,6 +92,19 @@ export default function HomePage() {
       setLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem("storis_locale");
+    if (saved === "en" || saved === "id") setLocale(saved);
+  }, []);
+
+  function toggleLocale() {
+    const next: Locale = locale === "en" ? "id" : "en";
+    setLocale(next);
+    window.localStorage.setItem("storis_locale", next);
+  }
+
+  const t = DICT[locale];
 
   useEffect(() => {
     void loadQuota();
@@ -373,8 +388,11 @@ export default function HomePage() {
         onToggleViewMode={() =>
           setViewMode((v) => (v === "grid" ? "list" : "grid"))
         }
+        locale={locale}
+        onToggleLocale={toggleLocale}
         onOpenDrawer={() => setDrawerOpen(true)}
         onLogout={handleLogout}
+        t={t}
       />
 
       <div className="flex flex-1 min-h-0">
@@ -390,6 +408,7 @@ export default function HomePage() {
           onCreateFolder={() => setNewFolderOpen(true)}
           onTriggerUploadFiles={() => fileInputRef.current?.click()}
           onTriggerUploadZip={() => zipInputRef.current?.click()}
+          t={t}
         />
 
         <main className="flex-1 min-w-0 px-2 sm:px-4 pb-4">
@@ -405,7 +424,7 @@ export default function HomePage() {
                   onClick={() => setBannerError("")}
                   className="text-xs font-medium underline cursor-pointer"
                 >
-                  Tutup
+                  {t.close}
                 </button>
               </div>
             ) : null}
@@ -417,24 +436,23 @@ export default function HomePage() {
                 onRestore={handleRestoreTrash}
                 onDeletePermanent={(id) =>
                   setConfirmState({
-                    title: "Hapus permanen?",
-                    message:
-                      "Item ini akan dihapus permanen dari disk dan tidak bisa dipulihkan lagi.",
-                    confirmLabel: "Hapus Permanen",
+                    title: t.deletePermanentTitle,
+                    message: t.deletePermanentMsg,
+                    confirmLabel: t.deleteForever,
                     destructive: true,
                     onConfirm: () => handleDeletePermanent(id),
                   })
                 }
                 onEmptyTrash={() =>
                   setConfirmState({
-                    title: "Kosongkan Sampah?",
-                    message:
-                      "Seluruh item di Sampah akan dihapus permanen dari disk dan tidak bisa dipulihkan lagi.",
-                    confirmLabel: "Kosongkan Sampah",
+                    title: t.emptyTrashTitle,
+                    message: t.emptyTrashMsg,
+                    confirmLabel: t.emptyTrash,
                     destructive: true,
                     onConfirm: () => handleDeletePermanent(),
                   })
                 }
+                t={t}
               />
             ) : (
               <FileWorkspace
@@ -469,10 +487,9 @@ export default function HomePage() {
                 onMoveSelected={() => setMoveOpen(true)}
                 onDeleteSelected={() =>
                   setConfirmState({
-                    title: `Pindahkan ${selectedPaths.size} item ke Sampah?`,
-                    message:
-                      "Item yang dipindahkan ke Sampah masih bisa dipulihkan kapan saja sebelum dihapus permanen.",
-                    confirmLabel: "Pindahkan ke Sampah",
+                    title: t.moveToTrashTitle(selectedPaths.size),
+                    message: t.moveToTrashMsg,
+                    confirmLabel: t.moveToTrashBtn,
                     destructive: true,
                     onConfirm: handleDeleteSelected,
                   })
@@ -480,6 +497,7 @@ export default function HomePage() {
                 onExportZip={handleExportZip}
                 onDropFiles={handleFilesSelected}
                 onTriggerUploadFiles={() => fileInputRef.current?.click()}
+                t={t}
               />
             )}
           </div>
@@ -511,31 +529,35 @@ export default function HomePage() {
       <UploadProgress
         tasks={uploadTasks}
         onClearFinished={() =>
-          setUploadTasks((prev) => prev.filter((t) => t.status === "uploading"))
+          setUploadTasks((prev) => prev.filter((tItem) => tItem.status === "uploading"))
         }
+        t={t}
       />
 
       <PreviewModal
         entry={previewEntry}
         onClose={() => setPreviewEntry(null)}
+        t={t}
       />
 
       <FormDialog
         open={newFolderOpen}
-        title="Folder baru"
-        label="Nama folder"
-        placeholder="Misal: Foto Liburan"
-        submitLabel="Buat"
+        title={t.newFolderTitle}
+        label={t.folderNameLabel}
+        placeholder={t.folderNamePlaceholder}
+        submitLabel={t.createBtn}
+        cancelLabel={t.cancel}
         onSubmit={submitCreateFolder}
         onClose={() => setNewFolderOpen(false)}
       />
 
       <FormDialog
         open={renameTarget !== null}
-        title="Ubah nama"
-        label="Nama baru"
+        title={t.renameTitle}
+        label={t.newNameLabel}
         initialValue={renameTarget?.name || ""}
-        submitLabel="Simpan"
+        submitLabel={t.saveBtn}
+        cancelLabel={t.cancel}
         onSubmit={(val) => {
           if (renameTarget) return submitRename(renameTarget, val);
         }}
@@ -544,12 +566,13 @@ export default function HomePage() {
 
       <FormDialog
         open={moveOpen}
-        title={`Pindahkan ${selectedPaths.size} item`}
-        description="Masukkan path folder tujuan di dalam Drive Saya (kosongkan untuk memindahkan ke root)."
-        label="Folder tujuan"
-        placeholder="Contoh: Dokumen/2026"
+        title={t.moveTitle(selectedPaths.size)}
+        description={t.moveDesc}
+        label={t.destFolderLabel}
+        placeholder={t.destFolderPlaceholder}
         initialValue={currentPath}
-        submitLabel="Pindahkan"
+        submitLabel={t.moveBtn}
+        cancelLabel={t.cancel}
         allowEmpty
         onSubmit={submitMoveSelected}
         onClose={() => setMoveOpen(false)}
@@ -560,6 +583,7 @@ export default function HomePage() {
         title={confirmState?.title || ""}
         message={confirmState?.message || ""}
         confirmLabel={confirmState?.confirmLabel}
+        cancelLabel={t.cancel}
         destructive={confirmState?.destructive}
         onConfirm={() => {
           if (confirmState) return confirmState.onConfirm();

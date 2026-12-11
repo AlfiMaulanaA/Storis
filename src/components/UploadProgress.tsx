@@ -1,5 +1,7 @@
 "use client";
 
+import type { Messages } from "@/lib/i18n";
+
 export interface UploadTaskItem {
   id: string;
   fileName: string;
@@ -11,19 +13,21 @@ export interface UploadTaskItem {
 export function UploadProgress({
   tasks,
   onClearFinished,
+  t,
 }: {
   tasks: UploadTaskItem[];
   onClearFinished: () => void;
+  t: Messages;
 }) {
   if (tasks.length === 0) return null;
 
-  const hasFinished = tasks.some((t) => t.status !== "uploading");
+  const hasFinished = tasks.some((tItem) => tItem.status !== "uploading");
 
   return (
     <div className="fixed bottom-5 right-5 z-40 w-80 max-w-[calc(100vw-2rem)] bg-white border border-[#E5E9F0] rounded-2xl shadow-xl overflow-hidden">
       <div className="px-4 py-2.5 bg-[#F0F4F9] flex items-center justify-between">
         <span className="text-xs font-semibold text-[#1F1F1F]">
-          Mengupload ({tasks.length})
+          {t.uploadingCount(tasks.length)}
         </span>
         {hasFinished ? (
           <button
@@ -31,7 +35,7 @@ export function UploadProgress({
             onClick={onClearFinished}
             className="text-xs font-medium text-[#0B57D0] hover:underline cursor-pointer"
           >
-            Bersihkan
+            {t.clear}
           </button>
         ) : null}
       </div>
@@ -45,9 +49,9 @@ export function UploadProgress({
               </span>
               <span className="shrink-0 tabular-nums text-[#5F6368]">
                 {task.status === "done"
-                  ? "Selesai"
+                  ? t.done
                   : task.status === "error"
-                    ? "Gagal"
+                    ? t.failed
                     : `${task.progress}%`}
               </span>
             </div>
