@@ -6,6 +6,8 @@ import { resolveSafePath } from "@/lib/fs-guard";
 import { assertQuotaAvailable } from "@/lib/quota";
 import { ConflictError, NotFoundError } from "@/lib/file-service";
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export interface InitUploadParams {
   targetDir: string;
   fileName: string;
@@ -22,7 +24,7 @@ export async function initUpload(
   if (!fileName || fileName === "." || fileName === "..") {
     throw new Error("Nama file tidak valid");
   }
-  if (params.totalSize < 0) {
+  if (!Number.isFinite(params.totalSize) || params.totalSize < 0) {
     throw new Error("Ukuran file tidak valid");
   }
 
@@ -38,9 +40,8 @@ export async function initUpload(
   }
 
   const uploadId = crypto.randomUUID();
-  const tmpDir = path.join(dataDir, ".storis-tmp");
-  await fs.promises.mkdir(tmpDir, { recursive: true });
-  await fs.promises.writeFile(path.join(tmpDir, uploadId), Buffer.alloc(0));
+  const chunkDir = path.join(dataDir, ".storis-tmp", uploadId);
+  await fs.promises.mkdir(chunkDir, { recursive: true });
 
   db.prepare(
     `INSERT INTO upload_sessions (id, target_dir, file_name, total_size, received_bytes, overwrite, created_at)
@@ -61,23 +62,42 @@ export async function appendChunk(
   dataDir: string,
   db: Database.Database,
   uploadId: string,
-  _chunkIndex: number,
+  chunkIndex: number,
   data: Buffer
 ): Promise<{ receivedBytes: number }> {
+  if (!UUID_RE.test(uploadId)) {
+    throw new Error("ID sesi upload tidak valid");
+  }
+  if (!Number.isInteger(chunkIndex) || chunkIndex < 0) {
+    throw new Error("Indeks chunk tidak valid");
+  }
+
   const row = db
-    .prepare(`SELECT id, received_bytes FROM upload_sessions WHERE id = ?`)
-    .get(uploadId) as { id: string; received_bytes: number } | undefined;
+    .prepare(`SELECT id FROM upload_sessions WHERE id = ?`)
+    .get(uploadId) as { id: string } | undefined;
 
   if (!row) {
     throw new NotFoundError("Sesi upload tidak ditemukan");
   }
 
-  await assertQuotaAvailable(dataDir, data.length);
+  const chunkDir = path.join(dataDir, ".storis-tmp", uploadId);
+  const chunkPath = path.join(chunkDir, String(chunkIndex).padStart(8, "0"));
+  const existingChunkSize = fs.existsSync(chunkPath)
+    ? (await fs.promises.stat(chunkPath)).size
+    : 0;
+  const deltaBytes = Math.max(0, data.length - existingChunkSize);
+  await assertQuotaAvailable(dataDir, deltaBytes);
 
-  const tmpFile = path.join(dataDir, ".storis-tmp", path.basename(uploadId));
-  await fs.promises.appendFile(tmpFile, data);
+  await fs.promises.writeFile(chunkPath, data);
 
-  const receivedBytes = row.received_bytes + data.length;
+  const files = await fs.promises.readdir(chunkDir);
+  let receivedBytes = 0;
+  for (const f of files) {
+    if (f === "assembled") continue;
+    const st = await fs.promises.stat(path.join(chunkDir, f));
+    receivedBytes += st.size;
+  }
+
   db.prepare(`UPDATE upload_sessions SET received_bytes = ? WHERE id = ?`).run(
     receivedBytes,
     uploadId
@@ -91,6 +111,10 @@ export async function finalizeUpload(
   db: Database.Database,
   uploadId: string
 ): Promise<{ path: string; size: number }> {
+  if (!UUID_RE.test(uploadId)) {
+    throw new Error("ID sesi upload tidak valid");
+  }
+
   const row = db
     .prepare(
       `SELECT id, target_dir, file_name, total_size, received_bytes, overwrite
@@ -111,8 +135,8 @@ export async function finalizeUpload(
     throw new NotFoundError("Sesi upload tidak ditemukan");
   }
 
-  const tmpFile = path.join(dataDir, ".storis-tmp", path.basename(uploadId));
-  if (!fs.existsSync(tmpFile)) {
+  const chunkDir = path.join(dataDir, ".storis-tmp", uploadId);
+  if (!fs.existsSync(chunkDir)) {
     throw new NotFoundError("File sementara upload tidak ditemukan");
   }
 
@@ -125,12 +149,44 @@ export async function finalizeUpload(
     throw new ConflictError(`File '${row.file_name}' sudah ada`);
   }
 
-  await fs.promises.mkdir(path.dirname(absTarget), { recursive: true });
-  await fs.promises.rename(tmpFile, absTarget);
-  db.prepare(`DELETE FROM upload_sessions WHERE id = ?`).run(uploadId);
+  const chunkNames = (await fs.promises.readdir(chunkDir))
+    .filter((f) => /^\d+$/.test(f))
+    .sort();
 
-  const stat = await fs.promises.stat(absTarget);
-  return { path: relPath, size: stat.size };
+  const assembledPath = path.join(chunkDir, "assembled");
+  const out = fs.createWriteStream(assembledPath);
+  let totalAssembled = 0;
+
+  try {
+    for (const name of chunkNames) {
+      const buf = await fs.promises.readFile(path.join(chunkDir, name));
+      totalAssembled += buf.length;
+      await new Promise<void>((resolve, reject) => {
+        out.write(buf, (err) => (err ? reject(err) : resolve()));
+      });
+    }
+    await new Promise<void>((resolve, reject) => {
+      out.end((err?: Error | null) => (err ? reject(err) : resolve()));
+    });
+
+    if (totalAssembled !== row.total_size) {
+      throw new Error(
+        `Ukuran upload tidak lengkap (${totalAssembled} / ${row.total_size} bytes)`
+      );
+    }
+
+    await fs.promises.mkdir(path.dirname(absTarget), { recursive: true });
+    await fs.promises.rename(assembledPath, absTarget);
+    await fs.promises.rm(chunkDir, { recursive: true, force: true });
+    db.prepare(`DELETE FROM upload_sessions WHERE id = ?`).run(uploadId);
+
+    const stat = await fs.promises.stat(absTarget);
+    return { path: relPath, size: stat.size };
+  } catch (err) {
+    out.destroy();
+    await fs.promises.rm(assembledPath, { force: true }).catch(() => {});
+    throw err;
+  }
 }
 
 export async function abortUpload(
@@ -138,7 +194,17 @@ export async function abortUpload(
   db: Database.Database,
   uploadId: string
 ): Promise<void> {
-  const tmpFile = path.join(dataDir, ".storis-tmp", path.basename(uploadId));
-  await fs.promises.rm(tmpFile, { force: true });
+  if (!UUID_RE.test(uploadId)) {
+    throw new Error("ID sesi upload tidak valid");
+  }
+  const row = db
+    .prepare(`SELECT id FROM upload_sessions WHERE id = ?`)
+    .get(uploadId) as { id: string } | undefined;
+  if (!row) {
+    throw new NotFoundError("Sesi upload tidak ditemukan");
+  }
+
+  const chunkDir = path.join(dataDir, ".storis-tmp", uploadId);
+  await fs.promises.rm(chunkDir, { recursive: true, force: true });
   db.prepare(`DELETE FROM upload_sessions WHERE id = ?`).run(uploadId);
 }

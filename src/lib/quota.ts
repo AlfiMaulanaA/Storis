@@ -53,7 +53,10 @@ export async function assertQuotaAvailable(
   dataDir: string,
   incomingBytes: number
 ): Promise<void> {
-  if (incomingBytes <= 0) return;
+  if (!Number.isFinite(incomingBytes) || incomingBytes < 0) {
+    throw new Error("Ukuran file tidak valid");
+  }
+  if (incomingBytes === 0) return;
   const quota = await getStorageQuota(dataDir);
   if (incomingBytes > quota.remainingQuotaBytes) {
     throw new QuotaExceededError(incomingBytes, quota.remainingQuotaBytes);

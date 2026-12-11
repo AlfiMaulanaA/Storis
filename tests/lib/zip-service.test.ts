@@ -21,6 +21,7 @@ describe("streaming zip export and safe extract", () => {
     fs.writeFileSync(path.join(dataDir, "docs/a.txt"), "alpha");
     vi.spyOn(fs.promises, "statfs").mockResolvedValue({
       bsize: 1024,
+      frsize: 1024,
       blocks: 100000,
       bfree: 90000,
       bavail: 90000,
@@ -76,6 +77,7 @@ describe("streaming zip export and safe extract", () => {
   it("rejects zip extraction when uncompressed size exceeds 80% cap", async () => {
     vi.spyOn(fs.promises, "statfs").mockResolvedValue({
       bsize: 1024,
+      frsize: 1024,
       blocks: 100, // total 102,400 -> 80% = 81,920
       bfree: 20,   // used 80*1024 = 81,920 -> remaining = 0
       bavail: 20,
@@ -97,6 +99,21 @@ describe("streaming zip export and safe extract", () => {
 
     await expect(extractZipSafe(dataDir, bigZip, "docs")).rejects.toThrow(
       QuotaExceededError
+    );
+  });
+
+  it("rejects zip extraction on target file collision without overwriting", async () => {
+    const res = await createZipStreamResponse(dataDir, ["docs"], "export.zip");
+    const zipPath = path.join(root, "collision.zip");
+    fs.writeFileSync(zipPath, Buffer.from(await res.arrayBuffer()));
+
+    // docs/a.txt already exists -> extracting into "" must throw ConflictError
+    const { ConflictError } = await import("@/lib/file-service");
+    await expect(extractZipSafe(dataDir, zipPath, "")).rejects.toThrow(
+      ConflictError
+    );
+    expect(fs.readFileSync(path.join(dataDir, "docs/a.txt"), "utf8")).toBe(
+      "alpha"
     );
   });
 });

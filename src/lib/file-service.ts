@@ -68,11 +68,13 @@ function toRelPosix(dataDir: string, absPath: string): string {
 }
 
 async function computeSizeRecursive(targetPath: string): Promise<number> {
-  const stat = await fs.promises.stat(targetPath);
+  const stat = await fs.promises.lstat(targetPath);
+  if (stat.isSymbolicLink()) return 0;
   if (!stat.isDirectory()) return stat.size;
   const items = await fs.promises.readdir(targetPath, { withFileTypes: true });
   let total = 0;
   for (const item of items) {
+    if (item.isSymbolicLink()) continue;
     total += await computeSizeRecursive(path.join(targetPath, item.name));
   }
   return total;
@@ -91,9 +93,15 @@ export async function listDirectory(
   const results: FileEntry[] = [];
 
   for (const d of dirents) {
-    if (isHiddenSystemEntry(d.name)) continue;
+    if (isHiddenSystemEntry(d.name) || d.isSymbolicLink()) continue;
     const full = path.join(absDir, d.name);
-    const stat = await fs.promises.stat(full);
+    let stat: fs.Stats;
+    try {
+      stat = await fs.promises.lstat(full);
+    } catch {
+      continue;
+    }
+    if (stat.isSymbolicLink()) continue;
     const isDir = stat.isDirectory();
     results.push({
       name: d.name,
@@ -183,9 +191,15 @@ export async function searchEntries(
   async function walk(dir: string) {
     const items = await fs.promises.readdir(dir, { withFileTypes: true });
     for (const item of items) {
-      if (isHiddenSystemEntry(item.name)) continue;
+      if (isHiddenSystemEntry(item.name) || item.isSymbolicLink()) continue;
       const full = path.join(dir, item.name);
-      const stat = await fs.promises.stat(full);
+      let stat: fs.Stats;
+      try {
+        stat = await fs.promises.lstat(full);
+      } catch {
+        continue;
+      }
+      if (stat.isSymbolicLink()) continue;
       const isDir = stat.isDirectory();
       if (item.name.toLowerCase().includes(q)) {
         matches.push({
@@ -330,14 +344,28 @@ export async function restoreFromTrash(
   };
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function deleteTrashPermanently(
   dataDir: string,
   db: Database.Database,
   trashId?: string
 ): Promise<void> {
-  const trashDir = path.join(dataDir, ".storis-trash");
-  if (trashId) {
-    const absTrash = path.join(trashDir, path.basename(trashId));
+  const trashDir = path.resolve(dataDir, ".storis-trash");
+  if (trashId !== undefined) {
+    if (!UUID_RE.test(trashId)) {
+      throw new Error("ID item Trash tidak valid");
+    }
+    const existing = db
+      .prepare(`SELECT id FROM trash_items WHERE id = ?`)
+      .get(trashId) as { id: string } | undefined;
+    if (!existing) {
+      throw new NotFoundError("Item di Trash tidak ditemukan");
+    }
+    const absTrash = path.resolve(trashDir, trashId);
+    if (!absTrash.startsWith(trashDir + path.sep)) {
+      throw new Error("Path Trash tidak valid");
+    }
     await fs.promises.rm(absTrash, { recursive: true, force: true });
     db.prepare(`DELETE FROM trash_items WHERE id = ?`).run(trashId);
     return;
@@ -345,10 +373,11 @@ export async function deleteTrashPermanently(
 
   const all = listTrash(db);
   for (const item of all) {
-    await fs.promises.rm(path.join(trashDir, path.basename(item.id)), {
-      recursive: true,
-      force: true,
-    });
+    if (!UUID_RE.test(item.id)) continue;
+    const absTrash = path.resolve(trashDir, item.id);
+    if (absTrash.startsWith(trashDir + path.sep)) {
+      await fs.promises.rm(absTrash, { recursive: true, force: true });
+    }
   }
   db.prepare(`DELETE FROM trash_items`).run();
 }

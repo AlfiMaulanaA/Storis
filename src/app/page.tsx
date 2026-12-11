@@ -224,10 +224,14 @@ export default function HomePage() {
     const file = files?.[0];
     if (!file) return;
     setBannerError("");
-    const form = new FormData();
-    form.append("file", file);
-    form.append("targetDir", currentPath);
-    const res = await fetch("/api/zip/import", { method: "POST", body: form });
+    const res = await fetch(
+      `/api/zip/import?targetDir=${encodeURIComponent(currentPath)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/zip" },
+        body: file,
+      }
+    );
     if (!res.ok) {
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       setBannerError(data.error || "Gagal mengekstrak ZIP");
@@ -263,6 +267,7 @@ export default function HomePage() {
     );
     if (destDir === null) return;
     const cleanDest = destDir.trim().replace(/^\/+|\/+$/g, "");
+    const errors: string[] = [];
     for (const src of selectedPaths) {
       const name = src.split("/").pop() || src;
       const targetPath = cleanDest ? `${cleanDest}/${name}` : name;
@@ -273,11 +278,14 @@ export default function HomePage() {
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
-        setBannerError(data.error || `Gagal memindahkan ${name}`);
+        errors.push(data.error || `Gagal memindahkan ${name}`);
       }
     }
     setSelectedPaths(new Set());
     await refreshCurrentView();
+    if (errors.length > 0) {
+      setBannerError(errors.join("; "));
+    }
   }
 
   async function handleDeleteSelected() {

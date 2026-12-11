@@ -24,6 +24,7 @@ describe("chunked upload and HTTP 206 streaming", () => {
     fs.mkdirSync(path.join(dataDir, ".storis-tmp"), { recursive: true });
     vi.spyOn(fs.promises, "statfs").mockResolvedValue({
       bsize: 1024,
+      frsize: 1024,
       blocks: 100000,
       bfree: 90000,
       bavail: 90000,
@@ -70,6 +71,41 @@ describe("chunked upload and HTTP 206 streaming", () => {
         totalSize: 1024 * 100000,
       })
     ).rejects.toThrow(QuotaExceededError);
+  });
+
+  it("handles chunk retries idempotently, rejects NaN totalSize, and validates abortUpload", async () => {
+    const db = getDb(metaDir);
+    await expect(
+      initUpload(dataDir, db, {
+        targetDir: "",
+        fileName: "bad.bin",
+        totalSize: Number.NaN,
+      })
+    ).rejects.toThrow();
+
+    const { uploadId } = await initUpload(dataDir, db, {
+      targetDir: "",
+      fileName: "retry.txt",
+      totalSize: 10,
+    });
+    await appendChunk(dataDir, db, uploadId, 0, Buffer.from("hello"));
+    // Retry chunk 0 -> must not duplicate bytes
+    await appendChunk(dataDir, db, uploadId, 0, Buffer.from("hello"));
+    await appendChunk(dataDir, db, uploadId, 1, Buffer.from("world"));
+    const res = await finalizeUpload(dataDir, db, uploadId);
+    expect(fs.readFileSync(path.join(dataDir, res.path), "utf8")).toBe("helloworld");
+
+    // Unknown or non-UUID abortUpload must not delete arbitrary .storis-tmp files
+    const foreignTmp = path.join(dataDir, ".storis-tmp", "import-keep.zip");
+    fs.writeFileSync(foreignTmp, "zip");
+    await expect(
+      (await import("@/lib/upload-service")).abortUpload(
+        dataDir,
+        db,
+        "import-keep.zip"
+      )
+    ).rejects.toThrow();
+    expect(fs.existsSync(foreignTmp)).toBe(true);
   });
 
   it("parses valid ranges and returns 416 for invalid ranges", async () => {

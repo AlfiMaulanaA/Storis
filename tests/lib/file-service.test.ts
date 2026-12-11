@@ -76,4 +76,19 @@ describe("file service and trash lifecycle", () => {
     const hiddenSearch = await searchEntries(dataDir, "liburan-tmp");
     expect(hiddenSearch).toEqual([]);
   });
+
+  it("rejects traversal in deleteTrashPermanently and skips symlinks in list/search", async () => {
+    const db = getDb(metaDir);
+    await createFolder(dataDir, "", "Safe");
+    fs.writeFileSync(path.join(dataDir, "Safe/keep.txt"), "keep");
+    fs.symlinkSync("/nonexistent-target-123", path.join(dataDir, "broken-link"));
+
+    await expect(deleteTrashPermanently(dataDir, db, "..")).rejects.toThrow();
+    expect(fs.existsSync(path.join(dataDir, "Safe/keep.txt"))).toBe(true);
+
+    const listed = await listDirectory(dataDir, "");
+    expect(listed.map((e) => e.name)).toEqual(["Safe"]);
+    const searched = await searchEntries(dataDir, "keep");
+    expect(searched.map((e) => e.name)).toEqual(["keep.txt"]);
+  });
 });
