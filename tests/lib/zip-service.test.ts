@@ -97,7 +97,7 @@ describe("streaming zip export and safe extract", () => {
       archive.finalize();
     });
 
-    await expect(extractZipSafe(dataDir, bigZip, "docs")).rejects.toThrow(
+    await expect(extractZipSafe(dataDir, bigZip, "docs", 80)).rejects.toThrow(
       QuotaExceededError
     );
   });

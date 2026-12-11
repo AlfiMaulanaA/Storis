@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getConfig } from "@/lib/config";
-import {
-  SESSION_COOKIE_NAME,
-  createSessionToken,
-  verifyPassword,
-} from "@/lib/auth";
+import { getDb } from "@/lib/db";
+import { SESSION_COOKIE_NAME, createSessionToken } from "@/lib/auth";
+import { verifyOwnerPassword } from "@/lib/settings-service";
 
 export const runtime = "nodejs";
 
@@ -13,10 +11,11 @@ export async function POST(request: NextRequest) {
     const body = (await request.json()) as { password?: string };
     const password = typeof body.password === "string" ? body.password : "";
     const cfg = getConfig();
+    const db = getDb(cfg.metaDir);
 
-    if (!verifyPassword(password, cfg.password)) {
+    if (!verifyOwnerPassword(db, password, cfg.password)) {
       return NextResponse.json(
-        { error: "Password salah" },
+        { error: "Incorrect password" },
         { status: 401 }
       );
     }
@@ -32,7 +31,7 @@ export async function POST(request: NextRequest) {
     return response;
   } catch {
     return NextResponse.json(
-      { error: "Permintaan login tidak valid" },
+      { error: "Invalid login request" },
       { status: 400 }
     );
   }

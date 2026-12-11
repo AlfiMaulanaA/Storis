@@ -91,6 +91,20 @@ export interface Messages {
   clear: string;
   done: string;
   failed: string;
+  // Settings
+  settings: string;
+  quotaCapTitle: string;
+  quotaCapDesc: string;
+  quotaCapLabel: string;
+  saveQuotaBtn: string;
+  quotaSaved: string;
+  changePasswordTitle: string;
+  currentPasswordLabel: string;
+  newPasswordLabel: string;
+  confirmPasswordLabel: string;
+  updatePasswordBtn: string;
+  passwordMismatch: string;
+  passwordSaved: string;
 }
 
 export const DICT: Record<Locale, Messages> = {
@@ -184,6 +198,20 @@ export const DICT: Record<Locale, Messages> = {
     clear: "Clear",
     done: "Done",
     failed: "Failed",
+    settings: "Settings",
+    quotaCapTitle: "Storage quota limit",
+    quotaCapDesc:
+      "Maximum percentage of disk capacity Storis is allowed to use (1–100%).",
+    quotaCapLabel: "Limit (%)",
+    saveQuotaBtn: "Save limit",
+    quotaSaved: "Storage limit updated.",
+    changePasswordTitle: "Change owner password",
+    currentPasswordLabel: "Current password",
+    newPasswordLabel: "New password",
+    confirmPasswordLabel: "Confirm new password",
+    updatePasswordBtn: "Update password",
+    passwordMismatch: "New passwords do not match.",
+    passwordSaved: "Password updated.",
   },
   id: {
     personalNas: "Personal NAS",
@@ -278,5 +306,19 @@ export const DICT: Record<Locale, Messages> = {
     clear: "Bersihkan",
     done: "Selesai",
     failed: "Gagal",
+    settings: "Pengaturan",
+    quotaCapTitle: "Batas kuota penyimpanan",
+    quotaCapDesc:
+      "Persentase maksimal kapasitas disk yang boleh digunakan Storis (1–100%).",
+    quotaCapLabel: "Batas (%)",
+    saveQuotaBtn: "Simpan batas",
+    quotaSaved: "Batas penyimpanan diperbarui.",
+    changePasswordTitle: "Ubah password pemilik",
+    currentPasswordLabel: "Password saat ini",
+    newPasswordLabel: "Password baru",
+    confirmPasswordLabel: "Konfirmasi password baru",
+    updatePasswordBtn: "Perbarui password",
+    passwordMismatch: "Konfirmasi password baru tidak cocok.",
+    passwordSaved: "Password berhasil diperbarui.",
   },
 };

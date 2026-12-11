@@ -115,7 +115,8 @@ function openZip(zipFilePath: string): Promise<yauzl.ZipFile> {
 export async function extractZipSafe(
   dataDir: string,
   zipFilePath: string,
-  targetRelDir: string
+  targetRelDir: string,
+  maxPercent = 100
 ): Promise<{ extractedCount: number }> {
   const targetDir = resolveSafePath(dataDir, targetRelDir);
   const stagingDir = path.join(
@@ -168,7 +169,7 @@ export async function extractZipSafe(
     }
   }
 
-  await assertQuotaAvailable(dataDir, totalUncompressed);
+  await assertQuotaAvailable(dataDir, totalUncompressed, maxPercent);
 
   // Pass 2: extract into isolated staging directory while tracking actual written bytes
   await fs.promises.mkdir(stagingDir, { recursive: true });
@@ -242,12 +243,13 @@ export async function extractZipSafe(
       extractZip.readEntry();
     });
 
-    await assertQuotaAvailable(dataDir, 0);
+    await assertQuotaAvailable(dataDir, 0, maxPercent);
     // Double-check quota after actual decompression in case zip headers understated size
     if (actualWrittenBytes > totalUncompressed) {
       await assertQuotaAvailable(
         dataDir,
-        actualWrittenBytes - totalUncompressed
+        actualWrittenBytes - totalUncompressed,
+        maxPercent
       );
     }
 

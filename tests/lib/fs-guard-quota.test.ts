@@ -75,14 +75,14 @@ describe("fs-guard and 80% quota engine", () => {
       type: 0,
     });
 
-    const quota = await getStorageQuota(dataDir);
+    const quota = await getStorageQuota(dataDir, 80);
     expect(quota.maxAllowedBytes).toBe(819200);
     expect(quota.remainingQuotaBytes).toBe(102400);
 
-    await expect(assertQuotaAvailable(dataDir, 102400)).resolves.toBeUndefined();
-    await expect(assertQuotaAvailable(dataDir, 102401)).rejects.toThrow(
+    await expect(assertQuotaAvailable(dataDir, 102400, 80)).resolves.toBeUndefined();
+    await expect(assertQuotaAvailable(dataDir, 102401, 80)).rejects.toThrow(
       QuotaExceededError
     );
-    await expect(assertQuotaAvailable(dataDir, Number.NaN)).rejects.toThrow();
+    await expect(assertQuotaAvailable(dataDir, Number.NaN, 80)).rejects.toThrow();
   });
 });

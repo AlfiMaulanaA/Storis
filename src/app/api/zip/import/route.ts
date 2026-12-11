@@ -3,8 +3,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import { getConfig } from "@/lib/config";
+import { getDb } from "@/lib/db";
 import { resolveSafePath } from "@/lib/fs-guard";
 import { assertQuotaAvailable } from "@/lib/quota";
+import { getQuotaPercent } from "@/lib/settings-service";
 import { extractZipSafe } from "@/lib/zip-service";
 import { toErrorResponse } from "@/lib/api-error";
 
@@ -14,12 +16,14 @@ export async function POST(request: NextRequest) {
   let tmpZipPath = "";
   try {
     const cfg = getConfig();
+    const db = getDb(cfg.metaDir);
+    const maxPercent = getQuotaPercent(db);
     const targetDir = request.nextUrl.searchParams.get("targetDir") || "";
     resolveSafePath(cfg.dataDir, targetDir);
 
     const contentLength = Number(request.headers.get("content-length") || "0");
     if (Number.isFinite(contentLength) && contentLength > 0) {
-      await assertQuotaAvailable(cfg.dataDir, contentLength);
+      await assertQuotaAvailable(cfg.dataDir, contentLength, maxPercent);
     }
 
     if (!request.body) {
@@ -45,7 +49,7 @@ export async function POST(request: NextRequest) {
         if (done) break;
         if (value && value.length > 0) {
           receivedBytes += value.length;
-          await assertQuotaAvailable(cfg.dataDir, value.length);
+          await assertQuotaAvailable(cfg.dataDir, value.length, maxPercent);
           await new Promise<void>((resolve, reject) => {
             writeStream.write(value, (err) => (err ? reject(err) : resolve()));
           });
@@ -67,7 +71,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = await extractZipSafe(cfg.dataDir, tmpZipPath, targetDir);
+    const result = await extractZipSafe(
+      cfg.dataDir,
+      tmpZipPath,
+      targetDir,
+      maxPercent
+    );
     return NextResponse.json(result);
   } catch (err) {
     return toErrorResponse(err);

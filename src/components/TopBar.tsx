@@ -9,6 +9,7 @@ export function TopBar({
   onToggleViewMode,
   locale,
   onToggleLocale,
+  onOpenSettings,
   onOpenDrawer,
   onLogout,
   t,
@@ -19,6 +20,7 @@ export function TopBar({
   onToggleViewMode: () => void;
   locale: Locale;
   onToggleLocale: () => void;
+  onOpenSettings: () => void;
   onOpenDrawer: () => void;
   onLogout: () => void;
   t: Messages;
@@ -123,6 +125,19 @@ export function TopBar({
           className="min-h-[36px] px-3 rounded-full border border-[#C4C7C5] bg-white text-xs font-semibold text-[#444746] hover:bg-[#F0F4F9] cursor-pointer"
         >
           {locale === "en" ? "EN" : "ID"}
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          aria-label={t.settings}
+          title={t.settings}
+          className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full text-[#444746] hover:bg-[#E1E5EA] hover:text-[#1F1F1F] transition-colors cursor-pointer"
+        >
+          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.11H21a2 2 0 1 1 0 4h-.09c-.63.09-1.14.51-1.51 1.11z" />
+          </svg>
         </button>
 
         <button

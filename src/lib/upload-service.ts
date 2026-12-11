@@ -4,6 +4,7 @@ import path from "node:path";
 import type Database from "better-sqlite3";
 import { resolveSafePath } from "@/lib/fs-guard";
 import { assertQuotaAvailable } from "@/lib/quota";
+import { getQuotaPercent } from "@/lib/settings-service";
 import { ConflictError, NotFoundError } from "@/lib/file-service";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -28,7 +29,7 @@ export async function initUpload(
     throw new Error("Ukuran file tidak valid");
   }
 
-  await assertQuotaAvailable(dataDir, params.totalSize);
+  await assertQuotaAvailable(dataDir, params.totalSize, getQuotaPercent(db));
 
   const relPath = params.targetDir
     ? `${params.targetDir.replace(/\/+$/, "")}/${fileName}`
@@ -86,7 +87,7 @@ export async function appendChunk(
     ? (await fs.promises.stat(chunkPath)).size
     : 0;
   const deltaBytes = Math.max(0, data.length - existingChunkSize);
-  await assertQuotaAvailable(dataDir, deltaBytes);
+  await assertQuotaAvailable(dataDir, deltaBytes, getQuotaPercent(db));
 
   await fs.promises.writeFile(chunkPath, data);
 

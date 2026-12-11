@@ -10,6 +10,7 @@ export interface QuotaInfo {
   maxAllowedBytes: number;
   remainingQuotaBytes: number;
   usagePercentOfTotal: number;
+  maxPercent?: number;
 }
 
 export function StorageWidget({
@@ -33,10 +34,11 @@ export function StorageWidget({
       ? Math.min(100, (quota.usedBytes / quota.maxAllowedBytes) * 100)
       : 0;
 
+  const maxPercent = quota.maxPercent ?? 100;
   let barColor = "bg-[#0B57D0]";
-  if (quota.usagePercentOfTotal >= 80) {
+  if (quota.usagePercentOfTotal >= maxPercent) {
     barColor = "bg-[#B3261E]";
-  } else if (quota.usagePercentOfTotal >= 70) {
+  } else if (quota.usagePercentOfTotal >= maxPercent * 0.875) {
     barColor = "bg-[#D97706]";
   }
 
@@ -45,7 +47,7 @@ export function StorageWidget({
       <div className="flex items-center justify-between text-xs">
         <span className="font-medium text-[#1F1F1F]">{t.storage}</span>
         <span className="text-[#5F6368] tabular-nums">
-          {quota.usagePercentOfTotal.toFixed(1)}% / 80%
+          {quota.usagePercentOfTotal.toFixed(1)}% / {maxPercent}%
         </span>
       </div>
 

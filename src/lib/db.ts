@@ -51,6 +51,11 @@ export function getDb(metaDir?: string): Database.Database {
       mime_type TEXT,
       updated_at INTEGER NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
   `);
 
   dbCache.set(dbPath, db);

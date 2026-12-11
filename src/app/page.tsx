@@ -14,6 +14,7 @@ import {
 } from "@/components/UploadProgress";
 import { PreviewModal } from "@/components/PreviewModal";
 import { FormDialog, ConfirmDialog } from "@/components/DialogModal";
+import { SettingsModal } from "@/components/SettingsModal";
 import { DICT, type Locale } from "@/lib/i18n";
 
 const CHUNK_SIZE = 5 * 1024 * 1024; // 5 MB chunks
@@ -35,6 +36,7 @@ export default function HomePage() {
   const [uploadTasks, setUploadTasks] = useState<UploadTaskItem[]>([]);
   const [bannerError, setBannerError] = useState("");
   const [newFolderOpen, setNewFolderOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<FileEntry | null>(null);
   const [moveOpen, setMoveOpen] = useState(false);
   const [confirmState, setConfirmState] = useState<{
@@ -390,6 +392,7 @@ export default function HomePage() {
         }
         locale={locale}
         onToggleLocale={toggleLocale}
+        onOpenSettings={() => setSettingsOpen(true)}
         onOpenDrawer={() => setDrawerOpen(true)}
         onLogout={handleLogout}
         t={t}
@@ -589,6 +592,14 @@ export default function HomePage() {
           if (confirmState) return confirmState.onConfirm();
         }}
         onClose={() => setConfirmState(null)}
+      />
+
+      <SettingsModal
+        open={settingsOpen}
+        initialQuotaPercent={quota?.maxPercent ?? 100}
+        onSavedQuota={loadQuota}
+        onClose={() => setSettingsOpen(false)}
+        t={t}
       />
     </div>
   );
