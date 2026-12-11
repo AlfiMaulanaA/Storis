@@ -45,6 +45,8 @@ export interface Messages {
   folders: string;
   files: string;
   rename: string;
+  openItem: string;
+  moreActions: string;
   nameCol: string;
   sizeCol: string;
   modifiedCol: string;
@@ -149,6 +151,8 @@ export const DICT: Record<Locale, Messages> = {
     folders: "Folders",
     files: "Files",
     rename: "Rename",
+    openItem: "Open",
+    moreActions: "More actions",
     nameCol: "Name",
     sizeCol: "Size",
     modifiedCol: "Last modified",
@@ -254,7 +258,9 @@ export const DICT: Record<Locale, Messages> = {
       "Seret file ke area ini atau tekan tombol upload untuk menyimpan file.",
     folders: "Folder",
     files: "File",
-    rename: "Rename",
+    rename: "Ubah nama",
+    openItem: "Buka",
+    moreActions: "Menu aksi",
     nameCol: "Nama",
     sizeCol: "Ukuran",
     modifiedCol: "Terakhir diubah",

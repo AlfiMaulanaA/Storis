@@ -38,7 +38,7 @@ export default function HomePage() {
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<FileEntry | null>(null);
-  const [moveOpen, setMoveOpen] = useState(false);
+  const [moveTargets, setMoveTargets] = useState<string[] | null>(null);
   const [confirmState, setConfirmState] = useState<{
     title: string;
     message: string;
@@ -286,10 +286,10 @@ export default function HomePage() {
     await refreshCurrentView();
   }
 
-  async function submitMoveSelected(destDir: string) {
+  async function submitMovePaths(pathsToMove: string[], destDir: string) {
     const cleanDest = destDir.trim().replace(/^\/+|\/+$/g, "");
     const errors: string[] = [];
-    for (const src of selectedPaths) {
+    for (const src of pathsToMove) {
       const name = src.split("/").pop() || src;
       const targetPath = cleanDest ? `${cleanDest}/${name}` : name;
       const res = await fetch("/api/files", {
@@ -299,7 +299,7 @@ export default function HomePage() {
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
-        errors.push(data.error || `Gagal memindahkan ${name}`);
+        errors.push(data.error || `Failed to move ${name}`);
       }
     }
     setSelectedPaths(new Set());
@@ -309,8 +309,7 @@ export default function HomePage() {
     }
   }
 
-  async function handleDeleteSelected() {
-    const paths = Array.from(selectedPaths);
+  async function deletePaths(paths: string[]) {
     if (!paths.length) return;
     const res = await fetch("/api/files", {
       method: "DELETE",
@@ -319,33 +318,43 @@ export default function HomePage() {
     });
     if (!res.ok) {
       const data = (await res.json().catch(() => ({}))) as { error?: string };
-      setBannerError(data.error || "Gagal memindahkan ke Trash");
+      setBannerError(data.error || "Failed to move to Trash");
       return;
     }
     setSelectedPaths(new Set());
     await refreshCurrentView();
   }
 
-  async function handleExportZip() {
-    const paths = Array.from(selectedPaths);
+  async function exportZipPaths(paths: string[], archiveName = "storis-export.zip") {
     if (!paths.length) return;
     const res = await fetch("/api/zip/export", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ paths, archiveName: "storis-export.zip" }),
+      body: JSON.stringify({ paths, archiveName }),
     });
     if (!res.ok) {
       const data = (await res.json().catch(() => ({}))) as { error?: string };
-      setBannerError(data.error || "Gagal membuat ZIP");
+      setBannerError(data.error || "Failed to create ZIP");
       return;
     }
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "storis-export.zip";
+    a.download = archiveName;
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  function handleDownloadEntry(entry: FileEntry) {
+    if (entry.isDir) {
+      void exportZipPaths([entry.path], `${entry.name}.zip`);
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = `/api/files/content?path=${encodeURIComponent(entry.path)}&download=1`;
+    a.download = entry.name;
+    a.click();
   }
 
   async function handleRestoreTrash(id: string) {
@@ -486,18 +495,29 @@ export default function HomePage() {
                     setPreviewEntry(entry);
                   }
                 }}
+                onDownloadEntry={handleDownloadEntry}
                 onRenameEntry={(entry) => setRenameTarget(entry)}
-                onMoveSelected={() => setMoveOpen(true)}
+                onMoveEntry={(entry) => setMoveTargets([entry.path])}
+                onDeleteEntry={(entry) =>
+                  setConfirmState({
+                    title: t.moveToTrashTitle(1),
+                    message: t.moveToTrashMsg,
+                    confirmLabel: t.moveToTrashBtn,
+                    destructive: true,
+                    onConfirm: () => deletePaths([entry.path]),
+                  })
+                }
+                onMoveSelected={() => setMoveTargets(Array.from(selectedPaths))}
                 onDeleteSelected={() =>
                   setConfirmState({
                     title: t.moveToTrashTitle(selectedPaths.size),
                     message: t.moveToTrashMsg,
                     confirmLabel: t.moveToTrashBtn,
                     destructive: true,
-                    onConfirm: handleDeleteSelected,
+                    onConfirm: () => deletePaths(Array.from(selectedPaths)),
                   })
                 }
-                onExportZip={handleExportZip}
+                onExportZip={() => exportZipPaths(Array.from(selectedPaths))}
                 onDropFiles={handleFilesSelected}
                 onTriggerUploadFiles={() => fileInputRef.current?.click()}
                 t={t}
@@ -568,8 +588,8 @@ export default function HomePage() {
       />
 
       <FormDialog
-        open={moveOpen}
-        title={t.moveTitle(selectedPaths.size)}
+        open={moveTargets !== null}
+        title={t.moveTitle(moveTargets?.length ?? 0)}
         description={t.moveDesc}
         label={t.destFolderLabel}
         placeholder={t.destFolderPlaceholder}
@@ -577,8 +597,10 @@ export default function HomePage() {
         submitLabel={t.moveBtn}
         cancelLabel={t.cancel}
         allowEmpty
-        onSubmit={submitMoveSelected}
-        onClose={() => setMoveOpen(false)}
+        onSubmit={(dest) => {
+          if (moveTargets) return submitMovePaths(moveTargets, dest);
+        }}
+        onClose={() => setMoveTargets(null)}
       />
 
       <ConfirmDialog

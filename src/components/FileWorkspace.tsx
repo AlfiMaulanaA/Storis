@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import type { FileEntry } from "@/lib/file-service";
 import type { Messages } from "@/lib/i18n";
 import { formatBytes, formatDate } from "@/lib/format";
@@ -61,6 +62,130 @@ function EntryIcon({ entry }: { entry: FileEntry }) {
   );
 }
 
+function ItemMenu({
+  entry,
+  isOpen,
+  onToggle,
+  onClose,
+  onOpen,
+  onDownload,
+  onRename,
+  onMove,
+  onDelete,
+  t,
+}: {
+  entry: FileEntry;
+  isOpen: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  onOpen: () => void;
+  onDownload: () => void;
+  onRename: () => void;
+  onMove: () => void;
+  onDelete: () => void;
+  t: Messages;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    function onDocClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        onClose();
+      }
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    document.addEventListener("mousedown", onDocClick);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [isOpen, onClose]);
+
+  return (
+    <div className="relative shrink-0" ref={ref}>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggle();
+        }}
+        aria-label={`${t.moreActions} ${entry.name}`}
+        aria-expanded={isOpen}
+        className="w-9 h-9 rounded-full flex items-center justify-center text-[#444746] hover:bg-black/10 transition-colors cursor-pointer"
+      >
+        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="12" cy="5" r="2" />
+          <circle cx="12" cy="12" r="2" />
+          <circle cx="12" cy="19" r="2" />
+        </svg>
+      </button>
+
+      {isOpen ? (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="absolute right-0 mt-1 w-48 bg-white border border-[#E5E9F0] rounded-xl shadow-xl py-1.5 z-40"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpen();
+            }}
+            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] cursor-pointer"
+          >
+            {t.openItem}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onDownload();
+            }}
+            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] cursor-pointer"
+          >
+            {entry.isDir ? t.downloadZip : t.download}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onRename();
+            }}
+            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] cursor-pointer"
+          >
+            {t.rename}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onMove();
+            }}
+            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] cursor-pointer"
+          >
+            {t.move}
+          </button>
+          <div className="my-1 border-t border-[#E5E9F0]" />
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onDelete();
+            }}
+            className="w-full min-h-[40px] px-4 text-left text-sm text-[#B3261E] hover:bg-[#FCE8E6] cursor-pointer"
+          >
+            {t.delete}
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function FileWorkspace({
   currentPath,
   entries,
@@ -72,7 +197,10 @@ export function FileWorkspace({
   onToggleSelect,
   onClearSelection,
   onOpenEntry,
+  onDownloadEntry,
   onRenameEntry,
+  onMoveEntry,
+  onDeleteEntry,
   onMoveSelected,
   onDeleteSelected,
   onExportZip,
@@ -90,7 +218,10 @@ export function FileWorkspace({
   onToggleSelect: (path: string) => void;
   onClearSelection: () => void;
   onOpenEntry: (entry: FileEntry) => void;
+  onDownloadEntry: (entry: FileEntry) => void;
   onRenameEntry: (entry: FileEntry) => void;
+  onMoveEntry: (entry: FileEntry) => void;
+  onDeleteEntry: (entry: FileEntry) => void;
   onMoveSelected: () => void;
   onDeleteSelected: () => void;
   onExportZip: () => void;
@@ -98,6 +229,7 @@ export function FileWorkspace({
   onTriggerUploadFiles: () => void;
   t: Messages;
 }) {
+  const [openMenuPath, setOpenMenuPath] = useState<string | null>(null);
   const parts = currentPath ? currentPath.split("/").filter(Boolean) : [];
   const selectedCount = selectedPaths.size;
   const folders = entries.filter((e) => e.isDir);
@@ -105,7 +237,7 @@ export function FileWorkspace({
 
   return (
     <section
-      aria-label="Workspace file"
+      aria-label="Workspace"
       onDragOver={(e) => {
         e.preventDefault();
       }}
@@ -160,7 +292,7 @@ export function FileWorkspace({
             <button
               type="button"
               onClick={onClearSelection}
-              aria-label="Batalkan pilihan"
+              aria-label={t.cancel}
               className="min-w-[36px] min-h-[36px] px-2 rounded-full text-xs text-[#444746] hover:bg-[#E1E5EA] cursor-pointer"
             >
               ×
@@ -228,7 +360,7 @@ export function FileWorkspace({
                   return (
                     <div
                       key={folder.path}
-                      className={`group rounded-xl px-3.5 py-2.5 flex items-center gap-2.5 transition-colors ${
+                      className={`rounded-xl px-3 py-2 flex items-center gap-2 transition-colors ${
                         isSelected
                           ? "bg-[#C2E7FF] text-[#001D35]"
                           : "bg-[#F0F4F9] hover:bg-[#E1E5EA] text-[#1F1F1F]"
@@ -238,7 +370,7 @@ export function FileWorkspace({
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => onToggleSelect(folder.path)}
-                        aria-label={`Pilih ${folder.name}`}
+                        aria-label={folder.name}
                         className="w-4 h-4 accent-[#0B57D0] cursor-pointer shrink-0"
                       />
                       <button
@@ -251,13 +383,22 @@ export function FileWorkspace({
                           {folder.name}
                         </span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => onRenameEntry(folder)}
-                        className="opacity-0 group-hover:opacity-100 focus:opacity-100 min-h-[32px] px-2 rounded-full text-xs text-[#444746] hover:bg-white/70 cursor-pointer"
-                      >
-                        Rename
-                      </button>
+                      <ItemMenu
+                        entry={folder}
+                        isOpen={openMenuPath === folder.path}
+                        onToggle={() =>
+                          setOpenMenuPath((p) =>
+                            p === folder.path ? null : folder.path
+                          )
+                        }
+                        onClose={() => setOpenMenuPath(null)}
+                        onOpen={() => onOpenEntry(folder)}
+                        onDownload={() => onDownloadEntry(folder)}
+                        onRename={() => onRenameEntry(folder)}
+                        onMove={() => onMoveEntry(folder)}
+                        onDelete={() => onDeleteEntry(folder)}
+                        t={t}
+                      />
                     </div>
                   );
                 })}
@@ -277,18 +418,18 @@ export function FileWorkspace({
                   return (
                     <div
                       key={file.path}
-                      className={`group rounded-xl p-2.5 flex flex-col transition-colors ${
+                      className={`rounded-xl p-2.5 flex flex-col transition-colors ${
                         isSelected
                           ? "bg-[#C2E7FF]"
                           : "bg-[#F0F4F9] hover:bg-[#E6EBF2]"
                       }`}
                     >
-                      <div className="flex items-center gap-2 mb-2">
+                      <div className="flex items-center gap-1.5 mb-2">
                         <input
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => onToggleSelect(file.path)}
-                          aria-label={`Pilih ${file.name}`}
+                          aria-label={file.name}
                           className="w-4 h-4 accent-[#0B57D0] cursor-pointer shrink-0"
                         />
                         <button
@@ -301,6 +442,22 @@ export function FileWorkspace({
                             {file.name}
                           </span>
                         </button>
+                        <ItemMenu
+                          entry={file}
+                          isOpen={openMenuPath === file.path}
+                          onToggle={() =>
+                            setOpenMenuPath((p) =>
+                              p === file.path ? null : file.path
+                            )
+                          }
+                          onClose={() => setOpenMenuPath(null)}
+                          onOpen={() => onOpenEntry(file)}
+                          onDownload={() => onDownloadEntry(file)}
+                          onRename={() => onRenameEntry(file)}
+                          onMove={() => onMoveEntry(file)}
+                          onDelete={() => onDeleteEntry(file)}
+                          t={t}
+                        />
                       </div>
 
                       <button
@@ -325,13 +482,6 @@ export function FileWorkspace({
                         <span className="tabular-nums">
                           {formatBytes(file.size)}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => onRenameEntry(file)}
-                          className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-[#0B57D0] font-medium cursor-pointer"
-                        >
-                          Rename
-                        </button>
                       </div>
                     </div>
                   );
@@ -346,7 +496,7 @@ export function FileWorkspace({
             <thead className="border-b border-[#E5E9F0] text-xs text-[#444746]">
               <tr>
                 <th className="py-2.5 px-3 w-10">
-                  <span className="sr-only">Pilih</span>
+                  <span className="sr-only">Select</span>
                 </th>
                 <th className="py-2.5 px-3 font-medium">{t.nameCol}</th>
                 <th className="py-2.5 px-3 font-medium">{t.sizeCol}</th>
@@ -360,7 +510,7 @@ export function FileWorkspace({
                 return (
                   <tr
                     key={entry.path}
-                    className={`group transition-colors ${
+                    className={`transition-colors ${
                       isSelected ? "bg-[#C2E7FF]/50" : "hover:bg-[#F0F4F9]"
                     }`}
                   >
@@ -369,7 +519,7 @@ export function FileWorkspace({
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => onToggleSelect(entry.path)}
-                        aria-label={`Pilih ${entry.name}`}
+                        aria-label={entry.name}
                         className="w-4 h-4 accent-[#0B57D0] cursor-pointer"
                       />
                     </td>
@@ -390,13 +540,24 @@ export function FileWorkspace({
                       {formatDate(entry.updatedAt)}
                     </td>
                     <td className="py-2 px-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => onRenameEntry(entry)}
-                        className="min-h-[36px] px-3 rounded-full text-xs font-medium text-[#444746] hover:bg-[#E1E5EA] hover:text-[#1F1F1F] cursor-pointer"
-                      >
-                        Rename
-                      </button>
+                      <div className="inline-flex justify-end">
+                        <ItemMenu
+                          entry={entry}
+                          isOpen={openMenuPath === entry.path}
+                          onToggle={() =>
+                            setOpenMenuPath((p) =>
+                              p === entry.path ? null : entry.path
+                            )
+                          }
+                          onClose={() => setOpenMenuPath(null)}
+                          onOpen={() => onOpenEntry(entry)}
+                          onDownload={() => onDownloadEntry(entry)}
+                          onRename={() => onRenameEntry(entry)}
+                          onMove={() => onMoveEntry(entry)}
+                          onDelete={() => onDeleteEntry(entry)}
+                          t={t}
+                        />
+                      </div>
                     </td>
                   </tr>
                 );
