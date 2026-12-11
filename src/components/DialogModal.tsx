@@ -187,3 +187,64 @@ export function ConfirmDialog({
     </div>
   );
 }
+
+export function DetailsDialog({
+  open,
+  title,
+  rows,
+  closeLabel = "Close",
+  onClose,
+}: {
+  open: boolean;
+  title: string;
+  rows: Array<{ label: string; value: string }>;
+  closeLabel?: string;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 relative z-[101]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h2 className="text-lg font-medium text-[#1F1F1F]">{title}</h2>
+        <dl className="mt-4 space-y-3 text-sm">
+          {rows.map((r) => (
+            <div key={r.label} className="border-b border-[#E5E9F0] pb-2">
+              <dt className="text-xs font-medium text-[#5F6368]">{r.label}</dt>
+              <dd className="mt-0.5 text-[#1F1F1F] break-all tabular-nums">
+                {r.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-5 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[40px] px-5 rounded-full bg-[#0B57D0] text-white text-sm font-medium hover:bg-[#0842A0] cursor-pointer"
+          >
+            {closeLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

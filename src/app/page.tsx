@@ -19,10 +19,15 @@ import {
   type UploadTaskItem,
 } from "@/components/UploadProgress";
 import { PreviewModal } from "@/components/PreviewModal";
-import { FormDialog, ConfirmDialog } from "@/components/DialogModal";
+import {
+  FormDialog,
+  ConfirmDialog,
+  DetailsDialog,
+} from "@/components/DialogModal";
 import { MoveDialog } from "@/components/MoveDialog";
 import { SettingsModal } from "@/components/SettingsModal";
 import { DICT, type Locale } from "@/lib/i18n";
+import { formatBytes, formatDate } from "@/lib/format";
 
 const CHUNK_SIZE = 5 * 1024 * 1024; // 5 MB chunks
 
@@ -53,6 +58,7 @@ export default function HomePage() {
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<FileEntry | null>(null);
+  const [detailsTarget, setDetailsTarget] = useState<FileEntry | null>(null);
   const [moveTargets, setMoveTargets] = useState<string[] | null>(null);
   const [confirmState, setConfirmState] = useState<{
     title: string;
@@ -197,6 +203,41 @@ export default function HomePage() {
     void loadQuota();
     void loadRootFolders();
   }, [loadQuota, loadRootFolders]);
+
+  useEffect(() => {
+    function handleShortcut(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      const isInput =
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.tagName === "SELECT" ||
+        target?.isContentEditable;
+      if (isInput) return;
+
+      if (e.key === "/") {
+        e.preventDefault();
+        const searchEl = document.getElementById("storis-search");
+        searchEl?.focus();
+      } else if (
+        (e.key === "Delete" || e.key === "Backspace") &&
+        selectedPaths.size > 0 &&
+        section !== "trash"
+      ) {
+        e.preventDefault();
+        setConfirmState({
+          title: t.moveToTrashTitle(selectedPaths.size),
+          message: t.moveToTrashMsg,
+          confirmLabel: t.moveToTrashBtn,
+          destructive: true,
+          onConfirm: () => deletePaths(Array.from(selectedPaths)),
+        });
+      } else if (e.key === "Escape" && selectedPaths.size > 0) {
+        setSelectedPaths(new Set());
+      }
+    }
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, [selectedPaths, section, t]);
 
   const hasFilters =
     typeFilter !== "all" || dateFilter !== "all" || sortOption !== "name_asc";
@@ -745,6 +786,7 @@ export default function HomePage() {
                 }}
                 onDownloadEntry={handleDownloadEntry}
                 onToggleStar={handleToggleStar}
+                onShowDetails={(entry) => setDetailsTarget(entry)}
                 onRenameEntry={(entry) => setRenameTarget(entry)}
                 onMoveEntry={(entry) => setMoveTargets([entry.path])}
                 onDeleteEntry={(entry) =>
@@ -756,6 +798,10 @@ export default function HomePage() {
                     onConfirm: () => deletePaths([entry.path]),
                   })
                 }
+                onDropMoveToFolder={(src, destFolder) =>
+                  void submitMovePaths([src], destFolder)
+                }
+                onRefresh={() => void refreshCurrentView()}
                 onMoveSelected={() => setMoveTargets(Array.from(selectedPaths))}
                 onDeleteSelected={() =>
                   setConfirmState({
@@ -866,6 +912,37 @@ export default function HomePage() {
         onSavedQuota={loadQuota}
         onClose={() => setSettingsOpen(false)}
         t={t}
+      />
+
+      <DetailsDialog
+        open={detailsTarget !== null}
+        title={t.fileDetailsTitle}
+        closeLabel={t.close}
+        rows={
+          detailsTarget
+            ? [
+                { label: t.nameCol, value: detailsTarget.name },
+                { label: t.pathLabel, value: `/${detailsTarget.path}` },
+                {
+                  label: t.typeLabel,
+                  value: detailsTarget.isDir
+                    ? t.folderType
+                    : detailsTarget.mimeType || "application/octet-stream",
+                },
+                {
+                  label: t.sizeCol,
+                  value: detailsTarget.isDir
+                    ? "-"
+                    : `${formatBytes(detailsTarget.size)} (${detailsTarget.size.toLocaleString()} B)`,
+                },
+                {
+                  label: t.modifiedCol,
+                  value: formatDate(detailsTarget.updatedAt),
+                },
+              ]
+            : []
+        }
+        onClose={() => setDetailsTarget(null)}
       />
     </div>
   );

@@ -37,6 +37,12 @@ export interface Messages {
   noFoldersYet: string;
   addToStarred: string;
   removeFromStarred: string;
+  details: string;
+  fileDetailsTitle: string;
+  pathLabel: string;
+  typeLabel: string;
+  folderType: string;
+  refreshBtn: string;
   filterType: string;
   filterDate: string;
   sortBy: string;
@@ -184,6 +190,12 @@ export const DICT: Record<Locale, Messages> = {
     noFoldersYet: "No folders yet",
     addToStarred: "Add to Starred",
     removeFromStarred: "Remove from Starred",
+    details: "Details",
+    fileDetailsTitle: "Item details",
+    pathLabel: "Path",
+    typeLabel: "Type",
+    folderType: "Folder",
+    refreshBtn: "Refresh",
     filterType: "Type",
     filterDate: "Modified",
     sortBy: "Sort",
@@ -331,6 +343,12 @@ export const DICT: Record<Locale, Messages> = {
     noFoldersYet: "Belum ada folder",
     addToStarred: "Tambah ke Favorit",
     removeFromStarred: "Hapus dari Favorit",
+    details: "Detail",
+    fileDetailsTitle: "Detail item",
+    pathLabel: "Lokasi",
+    typeLabel: "Tipe",
+    folderType: "Folder",
+    refreshBtn: "Muat ulang",
     filterType: "Tipe",
     filterDate: "Tanggal",
     sortBy: "Urutkan",

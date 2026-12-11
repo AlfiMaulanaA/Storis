@@ -76,6 +76,7 @@ function ItemMenu({
   onOpen,
   onDownload,
   onToggleStar,
+  onShowDetails,
   onRename,
   onMove,
   onDelete,
@@ -89,6 +90,7 @@ function ItemMenu({
   onOpen: () => void;
   onDownload: () => void;
   onToggleStar: () => void;
+  onShowDetails: () => void;
   onRename: () => void;
   onMove: () => void;
   onDelete: () => void;
@@ -172,6 +174,16 @@ function ItemMenu({
             type="button"
             onClick={() => {
               onClose();
+              onShowDetails();
+            }}
+            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] cursor-pointer"
+          >
+            {t.details}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
               onRename();
             }}
             className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] cursor-pointer"
@@ -232,9 +244,12 @@ export function FileWorkspace({
   onOpenEntry,
   onDownloadEntry,
   onToggleStar,
+  onShowDetails,
   onRenameEntry,
   onMoveEntry,
   onDeleteEntry,
+  onDropMoveToFolder,
+  onRefresh,
   onMoveSelected,
   onDeleteSelected,
   onExportZip,
@@ -268,9 +283,12 @@ export function FileWorkspace({
   onOpenEntry: (entry: FileEntry) => void;
   onDownloadEntry: (entry: FileEntry) => void;
   onToggleStar: (entry: FileEntry) => void;
+  onShowDetails: (entry: FileEntry) => void;
   onRenameEntry: (entry: FileEntry) => void;
   onMoveEntry: (entry: FileEntry) => void;
   onDeleteEntry: (entry: FileEntry) => void;
+  onDropMoveToFolder: (sourcePath: string, targetFolderPath: string) => void;
+  onRefresh: () => void;
   onMoveSelected: () => void;
   onDeleteSelected: () => void;
   onExportZip: () => void;
@@ -279,6 +297,7 @@ export function FileWorkspace({
   t: Messages;
 }) {
   const [openMenuPath, setOpenMenuPath] = useState<string | null>(null);
+  const [dragTargetFolder, setDragTargetFolder] = useState<string | null>(null);
   const parts = currentPath ? currentPath.split("/").filter(Boolean) : [];
   const selectedCount = selectedPaths.size;
   const folders = entries.filter((e) => e.isDir);
@@ -294,6 +313,7 @@ export function FileWorkspace({
       }}
       onDrop={(e) => {
         e.preventDefault();
+        if (e.dataTransfer.types.includes("application/x-storis-path")) return;
         if (e.dataTransfer.files?.length) {
           onDropFiles(e.dataTransfer.files);
         }
@@ -449,6 +469,20 @@ export function FileWorkspace({
             {t.resetFilters}
           </button>
         ) : null}
+
+        <button
+          type="button"
+          onClick={onRefresh}
+          aria-label={t.refreshBtn}
+          title={t.refreshBtn}
+          className="ml-auto h-9 px-3 rounded-lg border border-[#C4C7C5] bg-white text-xs font-medium text-[#444746] hover:bg-[#F0F4F9] flex items-center gap-1.5 cursor-pointer"
+        >
+          <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" strokeLinecap="round" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          <span>{t.refreshBtn}</span>
+        </button>
       </div>
 
       {loading ? (
@@ -483,13 +517,38 @@ export function FileWorkspace({
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
                 {folders.map((folder) => {
                   const isSelected = selectedPaths.has(folder.path);
+                  const isDropHover = dragTargetFolder === folder.path;
                   return (
                     <div
                       key={folder.path}
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData("application/x-storis-path", folder.path);
+                      }}
+                      onDragOver={(e) => {
+                        if (e.dataTransfer.types.includes("application/x-storis-path")) {
+                          e.preventDefault();
+                          setDragTargetFolder(folder.path);
+                        }
+                      }}
+                      onDragLeave={() => {
+                        if (dragTargetFolder === folder.path) setDragTargetFolder(null);
+                      }}
+                      onDrop={(e) => {
+                        const srcPath = e.dataTransfer.getData("application/x-storis-path");
+                        setDragTargetFolder(null);
+                        if (srcPath && srcPath !== folder.path) {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          onDropMoveToFolder(srcPath, folder.path);
+                        }
+                      }}
                       className={`rounded-xl px-3 py-2 flex items-center gap-2 transition-colors ${
-                        isSelected
-                          ? "bg-[#C2E7FF] text-[#001D35]"
-                          : "bg-[#F0F4F9] hover:bg-[#E1E5EA] text-[#1F1F1F]"
+                        isDropHover
+                          ? "bg-[#C2E7FF] ring-2 ring-[#0B57D0]"
+                          : isSelected
+                            ? "bg-[#C2E7FF] text-[#001D35]"
+                            : "bg-[#F0F4F9] hover:bg-[#E1E5EA] text-[#1F1F1F]"
                       }`}
                     >
                       <input
@@ -538,6 +597,7 @@ export function FileWorkspace({
                         onOpen={() => onOpenEntry(folder)}
                         onDownload={() => onDownloadEntry(folder)}
                         onToggleStar={() => onToggleStar(folder)}
+                        onShowDetails={() => onShowDetails(folder)}
                         onRename={() => onRenameEntry(folder)}
                         onMove={() => onMoveEntry(folder)}
                         onDelete={() => onDeleteEntry(folder)}
@@ -562,6 +622,10 @@ export function FileWorkspace({
                   return (
                     <div
                       key={file.path}
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData("application/x-storis-path", file.path);
+                      }}
                       className={`rounded-xl p-2.5 flex flex-col transition-colors ${
                         isSelected
                           ? "bg-[#C2E7FF]"
@@ -599,6 +663,7 @@ export function FileWorkspace({
                           onOpen={() => onOpenEntry(file)}
                           onDownload={() => onDownloadEntry(file)}
                           onToggleStar={() => onToggleStar(file)}
+                          onShowDetails={() => onShowDetails(file)}
                           onRename={() => onRenameEntry(file)}
                           onMove={() => onMoveEntry(file)}
                           onDelete={() => onDeleteEntry(file)}
@@ -742,6 +807,7 @@ export function FileWorkspace({
                           onOpen={() => onOpenEntry(entry)}
                           onDownload={() => onDownloadEntry(entry)}
                           onToggleStar={() => onToggleStar(entry)}
+                          onShowDetails={() => onShowDetails(entry)}
                           onRename={() => onRenameEntry(entry)}
                           onMove={() => onMoveEntry(entry)}
                           onDelete={() => onDeleteEntry(entry)}
