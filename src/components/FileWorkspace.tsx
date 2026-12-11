@@ -509,6 +509,22 @@ export function FileWorkspace({
                           {folder.name}
                         </span>
                       </button>
+                      {starredPaths.has(folder.path) ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onToggleStar(folder);
+                          }}
+                          aria-label={t.removeFromStarred}
+                          title={t.removeFromStarred}
+                          className="w-7 h-7 rounded-full flex items-center justify-center text-[#F59E0B] hover:bg-black/5 shrink-0 cursor-pointer"
+                        >
+                          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                          </svg>
+                        </button>
+                      ) : null}
                       <ItemMenu
                         entry={folder}
                         isStarred={starredPaths.has(folder.path)}
@@ -612,6 +628,22 @@ export function FileWorkspace({
                         <span className="tabular-nums">
                           {formatBytes(file.size)}
                         </span>
+                        {starredPaths.has(file.path) ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onToggleStar(file);
+                            }}
+                            aria-label={t.removeFromStarred}
+                            title={t.removeFromStarred}
+                            className="text-[#F59E0B] hover:opacity-80 cursor-pointer"
+                          >
+                            <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                            </svg>
+                          </button>
+                        ) : null}
                       </div>
                     </div>
                   );
@@ -662,14 +694,32 @@ export function FileWorkspace({
                       />
                     </td>
                     <td className="py-1.5 px-3">
-                      <button
-                        type="button"
-                        onClick={() => onOpenEntry(entry)}
-                        className="flex items-center gap-2.5 text-left font-medium text-[#1F1F1F] hover:text-[#0B57D0] min-h-[44px] cursor-pointer"
-                      >
-                        <EntryIcon entry={entry} />
-                        <span>{entry.name}</span>
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onOpenEntry(entry)}
+                          className="flex items-center gap-2.5 text-left font-medium text-[#1F1F1F] hover:text-[#0B57D0] min-h-[44px] cursor-pointer"
+                        >
+                          <EntryIcon entry={entry} />
+                          <span>{entry.name}</span>
+                        </button>
+                        {starredPaths.has(entry.path) ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onToggleStar(entry);
+                            }}
+                            aria-label={t.removeFromStarred}
+                            title={t.removeFromStarred}
+                            className="text-[#F59E0B] hover:opacity-80 cursor-pointer shrink-0"
+                          >
+                            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                            </svg>
+                          </button>
+                        ) : null}
+                      </div>
                     </td>
                     <td className="py-2 px-3 text-xs text-[#5F6368] tabular-nums">
                       {entry.isDir ? "-" : formatBytes(entry.size)}
