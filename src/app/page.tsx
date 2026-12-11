@@ -1,0 +1,483 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import type { FileEntry, TrashEntry } from "@/lib/file-service";
+import { TopBar } from "@/components/TopBar";
+import { Sidebar, type NavSection } from "@/components/Sidebar";
+import type { QuotaInfo } from "@/components/StorageWidget";
+import { FileWorkspace } from "@/components/FileWorkspace";
+import { TrashView } from "@/components/TrashView";
+import {
+  UploadProgress,
+  type UploadTaskItem,
+} from "@/components/UploadProgress";
+import { PreviewModal } from "@/components/PreviewModal";
+
+const CHUNK_SIZE = 5 * 1024 * 1024; // 5 MB chunks
+
+export default function HomePage() {
+  const router = useRouter();
+  const [section, setSection] = useState<NavSection>("drive");
+  const [currentPath, setCurrentPath] = useState("");
+  const [entries, setEntries] = useState<FileEntry[]>([]);
+  const [trashItems, setTrashItems] = useState<TrashEntry[]>([]);
+  const [quota, setQuota] = useState<QuotaInfo | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedPaths, setSelectedPaths] = useState<Set<string>>(new Set());
+  const [previewEntry, setPreviewEntry] = useState<FileEntry | null>(null);
+  const [uploadTasks, setUploadTasks] = useState<UploadTaskItem[]>([]);
+  const [bannerError, setBannerError] = useState("");
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const zipInputRef = useRef<HTMLInputElement>(null);
+
+  const loadQuota = useCallback(async () => {
+    const res = await fetch("/api/quota");
+    if (res.ok) {
+      setQuota((await res.json()) as QuotaInfo);
+    }
+  }, []);
+
+  const loadDirectory = useCallback(async (dirPath: string) => {
+    setLoading(true);
+    setBannerError("");
+    try {
+      const res = await fetch(
+        `/api/files?path=${encodeURIComponent(dirPath)}`
+      );
+      if (res.status === 401) {
+        router.push("/login");
+        return;
+      }
+      const data = (await res.json()) as {
+        entries?: FileEntry[];
+        error?: string;
+      };
+      if (!res.ok) {
+        setBannerError(data.error || "Gagal memuat folder");
+        return;
+      }
+      setEntries(data.entries || []);
+    } finally {
+      setLoading(false);
+    }
+  }, [router]);
+
+  const loadTrash = useCallback(async () => {
+    setLoading(true);
+    setBannerError("");
+    try {
+      const res = await fetch("/api/trash");
+      if (!res.ok) return;
+      const data = (await res.json()) as { items?: TrashEntry[] };
+      setTrashItems(data.items || []);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadQuota();
+  }, [loadQuota]);
+
+  useEffect(() => {
+    setSelectedPaths(new Set());
+    if (section === "trash") {
+      void loadTrash();
+      return;
+    }
+    if (searchQuery.trim()) {
+      const timer = setTimeout(async () => {
+        setLoading(true);
+        try {
+          const res = await fetch(
+            `/api/files/search?q=${encodeURIComponent(searchQuery.trim())}`
+          );
+          if (res.ok) {
+            const data = (await res.json()) as { entries?: FileEntry[] };
+            setEntries(data.entries || []);
+          }
+        } finally {
+          setLoading(false);
+        }
+      }, 250);
+      return () => clearTimeout(timer);
+    }
+    void loadDirectory(currentPath);
+  }, [section, currentPath, searchQuery, loadDirectory, loadTrash]);
+
+  async function refreshCurrentView() {
+    await loadQuota();
+    if (section === "trash") {
+      await loadTrash();
+    } else if (!searchQuery.trim()) {
+      await loadDirectory(currentPath);
+    }
+  }
+
+  async function handleCreateFolder() {
+    const name = window.prompt("Nama folder baru:");
+    if (!name?.trim()) return;
+    const res = await fetch("/api/files", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: currentPath, name: name.trim() }),
+    });
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      setBannerError(data.error || "Gagal membuat folder");
+      return;
+    }
+    await refreshCurrentView();
+  }
+
+  async function uploadSingleFile(file: File) {
+    const taskId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    setUploadTasks((prev) => [
+      ...prev,
+      { id: taskId, fileName: file.name, progress: 0, status: "uploading" },
+    ]);
+
+    try {
+      const initRes = await fetch("/api/uploads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetDir: currentPath,
+          fileName: file.name,
+          totalSize: file.size,
+        }),
+      });
+      const initData = (await initRes.json().catch(() => ({}))) as {
+        uploadId?: string;
+        error?: string;
+      };
+      if (!initRes.ok || !initData.uploadId) {
+        throw new Error(initData.error || "Gagal memulai upload");
+      }
+
+      const uploadId = initData.uploadId;
+      const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
+
+      for (let i = 0; i < totalChunks; i++) {
+        const start = i * CHUNK_SIZE;
+        const end = Math.min(file.size, start + CHUNK_SIZE);
+        const chunk = file.slice(start, end);
+        const chunkRes = await fetch(
+          `/api/uploads/${encodeURIComponent(uploadId)}?chunkIndex=${i}`,
+          { method: "PATCH", body: chunk }
+        );
+        if (!chunkRes.ok) {
+          const errData = (await chunkRes.json().catch(() => ({}))) as {
+            error?: string;
+          };
+          await fetch(`/api/uploads/${encodeURIComponent(uploadId)}`, {
+            method: "DELETE",
+          });
+          throw new Error(errData.error || "Gagal mengunggah potongan file");
+        }
+        const pct = Math.round(((i + 1) / totalChunks) * 100);
+        setUploadTasks((prev) =>
+          prev.map((t) => (t.id === taskId ? { ...t, progress: pct } : t))
+        );
+      }
+
+      const finRes = await fetch(
+        `/api/uploads/${encodeURIComponent(uploadId)}`,
+        { method: "POST" }
+      );
+      if (!finRes.ok) {
+        const errData = (await finRes.json().catch(() => ({}))) as {
+          error?: string;
+        };
+        throw new Error(errData.error || "Gagal menyelesaikan upload");
+      }
+
+      setUploadTasks((prev) =>
+        prev.map((t) =>
+          t.id === taskId ? { ...t, progress: 100, status: "done" } : t
+        )
+      );
+      await refreshCurrentView();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Upload gagal";
+      setUploadTasks((prev) =>
+        prev.map((t) =>
+          t.id === taskId ? { ...t, status: "error", error: msg } : t
+        )
+      );
+    }
+  }
+
+  async function handleFilesSelected(files: FileList | null) {
+    if (!files?.length) return;
+    for (const file of Array.from(files)) {
+      await uploadSingleFile(file);
+    }
+  }
+
+  async function handleZipImport(files: FileList | null) {
+    const file = files?.[0];
+    if (!file) return;
+    setBannerError("");
+    const form = new FormData();
+    form.append("file", file);
+    form.append("targetDir", currentPath);
+    const res = await fetch("/api/zip/import", { method: "POST", body: form });
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      setBannerError(data.error || "Gagal mengekstrak ZIP");
+      return;
+    }
+    await refreshCurrentView();
+  }
+
+  async function handleRename(entry: FileEntry) {
+    const newName = window.prompt("Nama baru:", entry.name);
+    if (!newName?.trim() || newName.trim() === entry.name) return;
+    const parent = entry.path.includes("/")
+      ? entry.path.slice(0, entry.path.lastIndexOf("/"))
+      : "";
+    const targetPath = parent ? `${parent}/${newName.trim()}` : newName.trim();
+    const res = await fetch("/api/files", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sourcePath: entry.path, targetPath }),
+    });
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      setBannerError(data.error || "Gagal mengubah nama");
+      return;
+    }
+    await refreshCurrentView();
+  }
+
+  async function handleMoveSelected() {
+    const destDir = window.prompt(
+      "Masukkan path folder tujuan (kosongkan untuk root):",
+      currentPath
+    );
+    if (destDir === null) return;
+    const cleanDest = destDir.trim().replace(/^\/+|\/+$/g, "");
+    for (const src of selectedPaths) {
+      const name = src.split("/").pop() || src;
+      const targetPath = cleanDest ? `${cleanDest}/${name}` : name;
+      const res = await fetch("/api/files", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sourcePath: src, targetPath }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setBannerError(data.error || `Gagal memindahkan ${name}`);
+      }
+    }
+    setSelectedPaths(new Set());
+    await refreshCurrentView();
+  }
+
+  async function handleDeleteSelected() {
+    const paths = Array.from(selectedPaths);
+    if (!paths.length) return;
+    const res = await fetch("/api/files", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ paths }),
+    });
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      setBannerError(data.error || "Gagal memindahkan ke Trash");
+      return;
+    }
+    setSelectedPaths(new Set());
+    await refreshCurrentView();
+  }
+
+  async function handleExportZip() {
+    const paths = Array.from(selectedPaths);
+    if (!paths.length) return;
+    const res = await fetch("/api/zip/export", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ paths, archiveName: "storis-export.zip" }),
+    });
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      setBannerError(data.error || "Gagal membuat ZIP");
+      return;
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "storis-export.zip";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function handleRestoreTrash(id: string) {
+    const res = await fetch("/api/trash", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      setBannerError(data.error || "Gagal memulihkan item");
+      return;
+    }
+    await refreshCurrentView();
+  }
+
+  async function handleDeletePermanent(id?: string) {
+    const url = id ? `/api/trash?id=${encodeURIComponent(id)}` : "/api/trash";
+    const res = await fetch(url, { method: "DELETE" });
+    if (!res.ok) {
+      setBannerError("Gagal menghapus permanen");
+      return;
+    }
+    await refreshCurrentView();
+  }
+
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
+      <TopBar
+        searchQuery={searchQuery}
+        onSearchChange={(q) => {
+          setSection("drive");
+          setSearchQuery(q);
+        }}
+        viewMode={viewMode}
+        onToggleViewMode={() =>
+          setViewMode((v) => (v === "grid" ? "list" : "grid"))
+        }
+        onOpenDrawer={() => setDrawerOpen(true)}
+        onLogout={handleLogout}
+      />
+
+      <div className="flex flex-1">
+        <Sidebar
+          activeSection={section}
+          onSelectSection={(s) => {
+            setSearchQuery("");
+            setSection(s);
+          }}
+          quota={quota}
+          drawerOpen={drawerOpen}
+          onCloseDrawer={() => setDrawerOpen(false)}
+          onCreateFolder={handleCreateFolder}
+          onTriggerUploadFiles={() => fileInputRef.current?.click()}
+          onTriggerUploadZip={() => zipInputRef.current?.click()}
+        />
+
+        <main className="flex-1 p-4 sm:p-6 min-w-0">
+          {bannerError ? (
+            <div
+              role="alert"
+              className="mb-4 px-4 py-3 rounded-lg border border-[#F43F5E] bg-[#FFF1F2] text-sm text-[#9F1239] flex items-center justify-between gap-3"
+            >
+              <span>{bannerError}</span>
+              <button
+                type="button"
+                onClick={() => setBannerError("")}
+                className="text-xs font-medium underline cursor-pointer"
+              >
+                Tutup
+              </button>
+            </div>
+          ) : null}
+
+          {section === "trash" ? (
+            <TrashView
+              items={trashItems}
+              loading={loading}
+              onRestore={handleRestoreTrash}
+              onDeletePermanent={(id) => handleDeletePermanent(id)}
+              onEmptyTrash={() => handleDeletePermanent()}
+            />
+          ) : (
+            <FileWorkspace
+              currentPath={currentPath}
+              entries={entries}
+              loading={loading}
+              viewMode={viewMode}
+              selectedPaths={selectedPaths}
+              isSearchMode={searchQuery.trim().length > 0}
+              onNavigate={(p) => {
+                setSearchQuery("");
+                setCurrentPath(p);
+              }}
+              onToggleSelect={(p) => {
+                setSelectedPaths((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(p)) next.delete(p);
+                  else next.add(p);
+                  return next;
+                });
+              }}
+              onClearSelection={() => setSelectedPaths(new Set())}
+              onOpenEntry={(entry) => {
+                if (entry.isDir) {
+                  setSearchQuery("");
+                  setCurrentPath(entry.path);
+                } else {
+                  setPreviewEntry(entry);
+                }
+              }}
+              onRenameEntry={handleRename}
+              onMoveSelected={handleMoveSelected}
+              onDeleteSelected={handleDeleteSelected}
+              onExportZip={handleExportZip}
+              onDropFiles={handleFilesSelected}
+              onTriggerUploadFiles={() => fileInputRef.current?.click()}
+            />
+          )}
+        </main>
+      </div>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          void handleFilesSelected(e.target.files);
+          e.target.value = "";
+        }}
+      />
+
+      <input
+        ref={zipInputRef}
+        type="file"
+        accept=".zip,application/zip"
+        className="hidden"
+        onChange={(e) => {
+          void handleZipImport(e.target.files);
+          e.target.value = "";
+        }}
+      />
+
+      <UploadProgress
+        tasks={uploadTasks}
+        onClearFinished={() =>
+          setUploadTasks((prev) => prev.filter((t) => t.status === "uploading"))
+        }
+      />
+
+      <PreviewModal
+        entry={previewEntry}
+        onClose={() => setPreviewEntry(null)}
+      />
+    </div>
+  );
+}
