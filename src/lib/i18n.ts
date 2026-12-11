@@ -20,6 +20,17 @@ export interface Messages {
   signOut: string;
   newBtn: string;
   newFolder: string;
+  newTextFile: string;
+  textFileNameLabel: string;
+  textFileNamePlaceholder: string;
+  editBtn: string;
+  saveChangesBtn: string;
+  savingBtn: string;
+  textSaved: string;
+  trashRetentionTitle: string;
+  trashRetentionDesc: string;
+  retentionNever: string;
+  retentionDays: (n: number) => string;
   uploadFiles: string;
   uploadFolder: string;
   importZip: string;
@@ -175,6 +186,17 @@ export const DICT: Record<Locale, Messages> = {
     signOut: "Sign out",
     newBtn: "New",
     newFolder: "New folder",
+    newTextFile: "New text file",
+    textFileNameLabel: "File name",
+    textFileNamePlaceholder: "e.g. notes.md",
+    editBtn: "Edit",
+    saveChangesBtn: "Save",
+    savingBtn: "Saving...",
+    textSaved: "Saved.",
+    trashRetentionTitle: "Trash auto-purge",
+    trashRetentionDesc: "Automatically delete items in Trash after a number of days.",
+    retentionNever: "Never (manual only)",
+    retentionDays: (n) => `After ${n} days`,
     uploadFiles: "Upload files",
     uploadFolder: "Upload folder",
     importZip: "Import & extract ZIP",
@@ -330,6 +352,17 @@ export const DICT: Record<Locale, Messages> = {
     signOut: "Keluar",
     newBtn: "Baru",
     newFolder: "Folder baru",
+    newTextFile: "File teks baru",
+    textFileNameLabel: "Nama file",
+    textFileNamePlaceholder: "Misal: catatan.md",
+    editBtn: "Edit",
+    saveChangesBtn: "Simpan",
+    savingBtn: "Menyimpan...",
+    textSaved: "Tersimpan.",
+    trashRetentionTitle: "Hapus otomatis Sampah",
+    trashRetentionDesc: "Hapus permanen item di Sampah secara otomatis setelah beberapa hari.",
+    retentionNever: "Tidak pernah (manual)",
+    retentionDays: (n) => `Setelah ${n} hari`,
     uploadFiles: "Upload file",
     uploadFolder: "Upload folder",
     importZip: "Import & ekstrak ZIP",

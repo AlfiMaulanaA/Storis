@@ -188,6 +188,40 @@ export async function duplicateEntry(
   };
 }
 
+export async function saveTextFile(
+  dataDir: string,
+  relPath: string,
+  content: string,
+  maxPercent = 100,
+  createOnly = false
+): Promise<FileEntry> {
+  const absTarget = resolveSafePath(dataDir, relPath);
+  if (absTarget === path.resolve(dataDir)) {
+    throw new Error("Path file tidak valid");
+  }
+  const exists = fs.existsSync(absTarget);
+  if (createOnly && exists) {
+    throw new ConflictError("File dengan nama tersebut sudah ada");
+  }
+  const buf = Buffer.from(content, "utf8");
+  const prevSize = exists ? (await fs.promises.stat(absTarget)).size : 0;
+  const delta = Math.max(0, buf.length - prevSize);
+  await assertQuotaAvailable(dataDir, delta, maxPercent);
+
+  await fs.promises.mkdir(path.dirname(absTarget), { recursive: true });
+  await fs.promises.writeFile(absTarget, buf);
+  const stat = await fs.promises.stat(absTarget);
+  const name = path.basename(absTarget);
+  return {
+    name,
+    path: toRelPosix(dataDir, absTarget),
+    isDir: false,
+    size: stat.size,
+    updatedAt: stat.mtimeMs,
+    mimeType: guessMimeType(name),
+  };
+}
+
 export async function createFolder(
   dataDir: string,
   relParent: string,

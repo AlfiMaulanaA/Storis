@@ -1,7 +1,10 @@
 import fs from "node:fs";
 import { NextRequest, NextResponse } from "next/server";
 import { getConfig } from "@/lib/config";
+import { getDb } from "@/lib/db";
+import { saveTextFile } from "@/lib/file-service";
 import { resolveSafePath } from "@/lib/fs-guard";
+import { getQuotaPercent } from "@/lib/settings-service";
 import { serveFileResponse } from "@/lib/stream-service";
 import { toErrorResponse } from "@/lib/api-error";
 
@@ -23,6 +26,28 @@ export async function GET(request: NextRequest) {
       request.headers.get("range"),
       download
     );
+  } catch (err) {
+    return toErrorResponse(err);
+  }
+}
+
+export async function PUT(request: NextRequest) {
+  try {
+    const cfg = getConfig();
+    const db = getDb(cfg.metaDir);
+    const body = (await request.json()) as {
+      path?: string;
+      content?: string;
+      createOnly?: boolean;
+    };
+    const entry = await saveTextFile(
+      cfg.dataDir,
+      body.path || "",
+      typeof body.content === "string" ? body.content : "",
+      getQuotaPercent(db),
+      Boolean(body.createOnly)
+    );
+    return NextResponse.json({ entry });
   } catch (err) {
     return toErrorResponse(err);
   }

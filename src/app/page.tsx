@@ -56,6 +56,7 @@ export default function HomePage() {
   const [uploadTasks, setUploadTasks] = useState<UploadTaskItem[]>([]);
   const [bannerError, setBannerError] = useState("");
   const [newFolderOpen, setNewFolderOpen] = useState(false);
+  const [newTextFileOpen, setNewTextFileOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<FileEntry | null>(null);
   const [detailsTarget, setDetailsTarget] = useState<FileEntry | null>(null);
@@ -356,6 +357,25 @@ export default function HomePage() {
         await loadStarred();
       }
     }
+  }
+
+  async function submitCreateTextFile(name: string) {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const relPath = currentPath ? `${currentPath}/${trimmed}` : trimmed;
+    const res = await fetch("/api/files/content", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: relPath, content: "", createOnly: true }),
+    });
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      setBannerError(data.error || "Failed to create text file");
+      return;
+    }
+    const data = (await res.json()) as { entry: FileEntry };
+    await refreshCurrentView();
+    setPreviewEntry(data.entry);
   }
 
   async function submitCreateFolder(name: string) {
@@ -714,6 +734,7 @@ export default function HomePage() {
           drawerOpen={drawerOpen}
           onCloseDrawer={() => setDrawerOpen(false)}
           onCreateFolder={() => setNewFolderOpen(true)}
+          onCreateTextFile={() => setNewTextFileOpen(true)}
           onTriggerUploadFiles={() => fileInputRef.current?.click()}
           onTriggerUploadFolder={() => folderInputRef.current?.click()}
           onTriggerUploadZip={() => zipInputRef.current?.click()}
@@ -923,6 +944,7 @@ export default function HomePage() {
       <PreviewModal
         entry={previewEntry}
         onClose={() => setPreviewEntry(null)}
+        onSaved={refreshCurrentView}
         t={t}
       />
 
@@ -935,6 +957,17 @@ export default function HomePage() {
         cancelLabel={t.cancel}
         onSubmit={submitCreateFolder}
         onClose={() => setNewFolderOpen(false)}
+      />
+
+      <FormDialog
+        open={newTextFileOpen}
+        title={t.newTextFile}
+        label={t.textFileNameLabel}
+        placeholder={t.textFileNamePlaceholder}
+        submitLabel={t.createBtn}
+        cancelLabel={t.cancel}
+        onSubmit={submitCreateTextFile}
+        onClose={() => setNewTextFileOpen(false)}
       />
 
       <FormDialog

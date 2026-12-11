@@ -1,4 +1,6 @@
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import type Database from "better-sqlite3";
 import { verifyPassword } from "@/lib/auth";
 
@@ -75,4 +77,57 @@ export function updateOwnerPassword(
     `INSERT INTO settings (key, value) VALUES ('password_hash', ?)
      ON CONFLICT(key) DO UPDATE SET value = excluded.value`
   ).run(hashed);
+}
+
+const ALLOWED_RETENTION_DAYS = new Set([0, 7, 14, 30, 90]);
+
+export function getTrashRetentionDays(db: Database.Database): number {
+  const row = db
+    .prepare(`SELECT value FROM settings WHERE key = 'trash_retention_days'`)
+    .get() as { value: string } | undefined;
+  if (!row) return 0;
+  const parsed = Number(row.value);
+  return ALLOWED_RETENTION_DAYS.has(parsed) ? parsed : 0;
+}
+
+export function setTrashRetentionDays(
+  db: Database.Database,
+  days: number
+): number {
+  if (!ALLOWED_RETENTION_DAYS.has(days)) {
+    throw new Error("Trash retention must be 0, 7, 14, 30, or 90 days");
+  }
+  db.prepare(
+    `INSERT INTO settings (key, value) VALUES ('trash_retention_days', ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value`
+  ).run(String(days));
+  return days;
+}
+
+export async function purgeExpiredTrash(
+  dataDir: string,
+  db: Database.Database,
+  retentionDays: number
+): Promise<number> {
+  if (retentionDays <= 0) return 0;
+  const cutoff = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
+  const rows = db
+    .prepare(`SELECT id FROM trash_items WHERE deleted_at < ?`)
+    .all(cutoff) as Array<{ id: string }>;
+
+  const trashDir = path.resolve(dataDir, ".storis-trash");
+  const uuidRe =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  let purged = 0;
+
+  for (const row of rows) {
+    if (!uuidRe.test(row.id)) continue;
+    const absTrash = path.resolve(trashDir, row.id);
+    if (absTrash.startsWith(trashDir + path.sep)) {
+      await fs.promises.rm(absTrash, { recursive: true, force: true });
+      db.prepare(`DELETE FROM trash_items WHERE id = ?`).run(row.id);
+      purged++;
+    }
+  }
+  return purged;
 }
