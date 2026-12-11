@@ -20,8 +20,44 @@ export interface Messages {
   signOut: string;
   newBtn: string;
   newFolder: string;
+  newTextFile: string;
+  textFileNameLabel: string;
+  textFileNamePlaceholder: string;
+  editBtn: string;
+  saveChangesBtn: string;
+  savingBtn: string;
+  textSaved: string;
+  trashRetentionTitle: string;
+  trashRetentionDesc: string;
+  retentionNever: string;
+  retentionDays: (n: number) => string;
   uploadFiles: string;
+  uploadFolder: string;
   importZip: string;
+  duplicate: string;
+  shareLink: string;
+  shareTitle: string;
+  shareExpiryLabel: string;
+  sharePinLabel: string;
+  sharePinPlaceholder: string;
+  createShareBtn: string;
+  copyLinkBtn: string;
+  copiedMsg: string;
+  webdavTitle: string;
+  webdavDesc: string;
+  duplicatesTitle: string;
+  serverStatusTitle: string;
+  hostLabel: string;
+  memoryLabel: string;
+  uptimeLabel: string;
+  loadLabel: string;
+  storageBreakdownTitle: string;
+  recentActivityTitle: string;
+  noActivityYet: string;
+  duplicatesEmpty: string;
+  scanningDuplicates: string;
+  prevItem: string;
+  nextItem: string;
   myDrive: string;
   allFiles: string;
   recent: string;
@@ -173,8 +209,44 @@ export const DICT: Record<Locale, Messages> = {
     signOut: "Sign out",
     newBtn: "New",
     newFolder: "New folder",
+    newTextFile: "New text file",
+    textFileNameLabel: "File name",
+    textFileNamePlaceholder: "e.g. notes.md",
+    editBtn: "Edit",
+    saveChangesBtn: "Save",
+    savingBtn: "Saving...",
+    textSaved: "Saved.",
+    trashRetentionTitle: "Trash auto-purge",
+    trashRetentionDesc: "Automatically delete items in Trash after a number of days.",
+    retentionNever: "Never (manual only)",
+    retentionDays: (n) => `After ${n} days`,
     uploadFiles: "Upload files",
+    uploadFolder: "Upload folder",
     importZip: "Import & extract ZIP",
+    duplicate: "Make a copy",
+    shareLink: "Share link",
+    shareTitle: "Create local share link",
+    shareExpiryLabel: "Expires in",
+    sharePinLabel: "Optional PIN",
+    sharePinPlaceholder: "Leave empty for no PIN",
+    createShareBtn: "Create link",
+    copyLinkBtn: "Copy link",
+    copiedMsg: "Link copied.",
+    webdavTitle: "WebDAV access (Network Drive)",
+    webdavDesc: "Mount Storis as a network drive using your owner password and this URL:",
+    duplicatesTitle: "Duplicate files",
+    serverStatusTitle: "Server status",
+    hostLabel: "Host",
+    memoryLabel: "Memory",
+    uptimeLabel: "Uptime",
+    loadLabel: "CPU Load",
+    storageBreakdownTitle: "Storage breakdown",
+    recentActivityTitle: "Recent activity",
+    noActivityYet: "No activity recorded yet.",
+    duplicatesEmpty: "No duplicate files found.",
+    scanningDuplicates: "Scanning files...",
+    prevItem: "Previous",
+    nextItem: "Next",
     myDrive: "My Drive",
     allFiles: "All Files",
     recent: "Recent",
@@ -326,8 +398,44 @@ export const DICT: Record<Locale, Messages> = {
     signOut: "Keluar",
     newBtn: "Baru",
     newFolder: "Folder baru",
+    newTextFile: "File teks baru",
+    textFileNameLabel: "Nama file",
+    textFileNamePlaceholder: "Misal: catatan.md",
+    editBtn: "Edit",
+    saveChangesBtn: "Simpan",
+    savingBtn: "Menyimpan...",
+    textSaved: "Tersimpan.",
+    trashRetentionTitle: "Hapus otomatis Sampah",
+    trashRetentionDesc: "Hapus permanen item di Sampah secara otomatis setelah beberapa hari.",
+    retentionNever: "Tidak pernah (manual)",
+    retentionDays: (n) => `Setelah ${n} hari`,
     uploadFiles: "Upload file",
+    uploadFolder: "Upload folder",
     importZip: "Import & ekstrak ZIP",
+    duplicate: "Duplikat",
+    shareLink: "Bagikan link",
+    shareTitle: "Buat link berbagi lokal",
+    shareExpiryLabel: "Berlaku selama",
+    sharePinLabel: "PIN opsional",
+    sharePinPlaceholder: "Kosongkan jika tanpa PIN",
+    createShareBtn: "Buat link",
+    copyLinkBtn: "Salin link",
+    copiedMsg: "Link disalin.",
+    webdavTitle: "Akses WebDAV (Network Drive)",
+    webdavDesc: "Mount Storis sebagai drive jaringan memakai password pemilik dan URL ini:",
+    duplicatesTitle: "File duplikat",
+    serverStatusTitle: "Status server",
+    hostLabel: "Host",
+    memoryLabel: "Memori",
+    uptimeLabel: "Uptime",
+    loadLabel: "Beban CPU",
+    storageBreakdownTitle: "Rincian penyimpanan",
+    recentActivityTitle: "Aktivitas terbaru",
+    noActivityYet: "Belum ada aktivitas tercatat.",
+    duplicatesEmpty: "Tidak ditemukan file duplikat.",
+    scanningDuplicates: "Memindai file...",
+    prevItem: "Sebelumnya",
+    nextItem: "Berikutnya",
     myDrive: "Drive Saya",
     allFiles: "Semua File",
     recent: "Terbaru",

@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type Database from "better-sqlite3";
 import { isHiddenSystemEntry, resolveSafePath } from "@/lib/fs-guard";
+import { assertQuotaAvailable } from "@/lib/quota";
 
 export interface FileEntry {
   name: string;
@@ -133,6 +134,253 @@ export async function listDirectory(
   });
 
   return results;
+}
+
+function pathExistsOrSymlink(p: string): boolean {
+  try {
+    fs.lstatSync(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function duplicateEntry(
+  dataDir: string,
+  relPath: string,
+  maxPercent = 100
+): Promise<FileEntry> {
+  const absSrc = resolveSafePath(dataDir, relPath);
+  if (!fs.existsSync(absSrc) || absSrc === path.resolve(dataDir)) {
+    throw new NotFoundError("Item tidak ditemukan");
+  }
+
+  const stat = await fs.promises.lstat(absSrc);
+  if (stat.isSymbolicLink()) {
+    throw new Error("Tidak dapat menduplikasi symlink");
+  }
+
+  const sizeBytes = await computeSizeRecursive(absSrc);
+  await assertQuotaAvailable(dataDir, sizeBytes, maxPercent);
+
+  const parentDir = path.dirname(absSrc);
+  const origName = path.basename(absSrc);
+  const ext = stat.isDirectory() ? "" : path.extname(origName);
+  const stem = ext ? origName.slice(0, -ext.length) : origName;
+
+  let candidateName = `${stem} - Copy${ext}`;
+  let counter = 2;
+  while (pathExistsOrSymlink(path.join(parentDir, candidateName))) {
+    candidateName = `${stem} - Copy (${counter})${ext}`;
+    counter++;
+    if (counter > 1000) {
+      throw new ConflictError("Terlalu banyak salinan untuk item ini");
+    }
+  }
+
+  const absDst = path.join(parentDir, candidateName);
+  await fs.promises.cp(absSrc, absDst, {
+    recursive: true,
+    dereference: false,
+    force: false,
+    errorOnExist: true,
+    filter: (src) => {
+      if (isHiddenSystemEntry(path.basename(src))) return false;
+      try {
+        return !fs.lstatSync(src).isSymbolicLink();
+      } catch {
+        return false;
+      }
+    },
+  });
+
+  const dstStat = await fs.promises.stat(absDst);
+  const isDir = dstStat.isDirectory();
+  return {
+    name: candidateName,
+    path: toRelPosix(dataDir, absDst),
+    isDir,
+    size: isDir ? 0 : dstStat.size,
+    updatedAt: dstStat.mtimeMs,
+    mimeType: isDir ? null : guessMimeType(candidateName),
+  };
+}
+
+export async function saveTextFile(
+  dataDir: string,
+  relPath: string,
+  content: string,
+  maxPercent = 100,
+  createOnly = false
+): Promise<FileEntry> {
+  const absTarget = resolveSafePath(dataDir, relPath);
+  if (absTarget === path.resolve(dataDir)) {
+    throw new Error("Path file tidak valid");
+  }
+  let prevSize = 0;
+  let exists = false;
+  try {
+    const lst = await fs.promises.lstat(absTarget);
+    exists = true;
+    if (lst.isDirectory()) {
+      throw new ConflictError("Target adalah folder, bukan file");
+    }
+    if (lst.isSymbolicLink()) {
+      throw new Error("Tidak dapat menulis ke symlink");
+    }
+    prevSize = lst.size;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException)?.code !== "ENOENT") {
+      throw e;
+    }
+  }
+  if (createOnly && exists) {
+    throw new ConflictError("File dengan nama tersebut sudah ada");
+  }
+  const buf = Buffer.from(content, "utf8");
+  const delta = Math.max(0, buf.length - prevSize);
+  await assertQuotaAvailable(dataDir, delta, maxPercent);
+
+  await fs.promises.mkdir(path.dirname(absTarget), { recursive: true });
+  await fs.promises.writeFile(absTarget, buf);
+  const stat = await fs.promises.stat(absTarget);
+  const name = path.basename(absTarget);
+  return {
+    name,
+    path: toRelPosix(dataDir, absTarget),
+    isDir: false,
+    size: stat.size,
+    updatedAt: stat.mtimeMs,
+    mimeType: guessMimeType(name),
+  };
+}
+
+export interface DuplicateGroup {
+  hash: string;
+  size: number;
+  entries: FileEntry[];
+}
+
+function hashFileStream(filePath: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash("sha256");
+    const stream = fs.createReadStream(filePath);
+    stream.on("data", (chunk) => hash.update(chunk));
+    stream.on("end", () => resolve(hash.digest("hex")));
+    stream.on("error", reject);
+  });
+}
+
+export async function findDuplicateFiles(
+  dataDir: string
+): Promise<DuplicateGroup[]> {
+  const bySize = new Map<number, Array<{ abs: string; entry: FileEntry }>>();
+
+  async function walk(dir: string) {
+    const items = await fs.promises.readdir(dir, { withFileTypes: true });
+    for (const item of items) {
+      if (isHiddenSystemEntry(item.name) || item.isSymbolicLink()) continue;
+      const full = path.join(dir, item.name);
+      let stat: fs.Stats;
+      try {
+        stat = await fs.promises.lstat(full);
+      } catch {
+        continue;
+      }
+      if (stat.isSymbolicLink()) continue;
+      if (stat.isDirectory()) {
+        await walk(full);
+        continue;
+      }
+      if (stat.size <= 0) continue;
+      const entry: FileEntry = {
+        name: item.name,
+        path: toRelPosix(dataDir, full),
+        isDir: false,
+        size: stat.size,
+        updatedAt: stat.mtimeMs,
+        mimeType: guessMimeType(item.name),
+      };
+      const list = bySize.get(stat.size) || [];
+      list.push({ abs: full, entry });
+      bySize.set(stat.size, list);
+    }
+  }
+
+  await walk(dataDir);
+
+  const groups: DuplicateGroup[] = [];
+  for (const [size, candidates] of bySize.entries()) {
+    if (candidates.length < 2) continue;
+    const byHash = new Map<string, FileEntry[]>();
+    for (const c of candidates) {
+      const h = await hashFileStream(c.abs);
+      const list = byHash.get(h) || [];
+      list.push(c.entry);
+      byHash.set(h, list);
+    }
+    for (const [hash, entries] of byHash.entries()) {
+      if (entries.length >= 2) {
+        groups.push({ hash, size, entries });
+      }
+    }
+  }
+
+  return groups.sort((a, b) => b.size - a.size);
+}
+
+export async function getStorageBreakdown(dataDir: string): Promise<{
+  categories: Record<string, number>;
+  trashBytes: number;
+}> {
+  const categories: Record<string, number> = {
+    image: 0,
+    video: 0,
+    audio: 0,
+    document: 0,
+    archive: 0,
+    other: 0,
+  };
+
+  async function walk(dir: string) {
+    const items = await fs.promises.readdir(dir, { withFileTypes: true });
+    for (const item of items) {
+      if (isHiddenSystemEntry(item.name) || item.isSymbolicLink()) continue;
+      const full = path.join(dir, item.name);
+      let stat: fs.Stats;
+      try {
+        stat = await fs.promises.lstat(full);
+      } catch {
+        continue;
+      }
+      if (stat.isSymbolicLink()) continue;
+      if (stat.isDirectory()) {
+        await walk(full);
+        continue;
+      }
+      const mime = guessMimeType(item.name);
+      if (mime.startsWith("image/")) categories.image += stat.size;
+      else if (mime.startsWith("video/")) categories.video += stat.size;
+      else if (mime.startsWith("audio/")) categories.audio += stat.size;
+      else if (mime === "application/zip") categories.archive += stat.size;
+      else if (
+        mime === "application/pdf" ||
+        mime.startsWith("text/") ||
+        mime.includes("json")
+      )
+        categories.document += stat.size;
+      else categories.other += stat.size;
+    }
+  }
+
+  await walk(dataDir);
+
+  const trashDir = path.join(dataDir, ".storis-trash");
+  const trashBytes = fs.existsSync(trashDir)
+    ? await computeSizeRecursive(trashDir)
+    : 0;
+
+  return { categories, trashBytes };
 }
 
 export async function createFolder(

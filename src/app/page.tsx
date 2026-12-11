@@ -26,6 +26,9 @@ import {
 } from "@/components/DialogModal";
 import { MoveDialog } from "@/components/MoveDialog";
 import { SettingsModal } from "@/components/SettingsModal";
+import { DuplicatesModal } from "@/components/DuplicatesModal";
+import { ServerStatusModal } from "@/components/ServerStatusModal";
+import { ShareDialog } from "@/components/ShareDialog";
 import { DICT, type Locale } from "@/lib/i18n";
 import { formatBytes, formatDate } from "@/lib/format";
 
@@ -56,9 +59,13 @@ export default function HomePage() {
   const [uploadTasks, setUploadTasks] = useState<UploadTaskItem[]>([]);
   const [bannerError, setBannerError] = useState("");
   const [newFolderOpen, setNewFolderOpen] = useState(false);
+  const [newTextFileOpen, setNewTextFileOpen] = useState(false);
+  const [duplicatesOpen, setDuplicatesOpen] = useState(false);
+  const [serverStatusOpen, setServerStatusOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<FileEntry | null>(null);
   const [detailsTarget, setDetailsTarget] = useState<FileEntry | null>(null);
+  const [shareTarget, setShareTarget] = useState<FileEntry | null>(null);
   const [moveTargets, setMoveTargets] = useState<string[] | null>(null);
   const [confirmState, setConfirmState] = useState<{
     title: string;
@@ -70,6 +77,7 @@ export default function HomePage() {
   } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const folderInputRef = useRef<HTMLInputElement>(null);
   const zipInputRef = useRef<HTMLInputElement>(null);
 
   const loadQuota = useCallback(async () => {
@@ -357,6 +365,25 @@ export default function HomePage() {
     }
   }
 
+  async function submitCreateTextFile(name: string) {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const relPath = currentPath ? `${currentPath}/${trimmed}` : trimmed;
+    const res = await fetch("/api/files/content", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: relPath, content: "", createOnly: true }),
+    });
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      setBannerError(data.error || "Failed to create text file");
+      return;
+    }
+    const data = (await res.json()) as { entry: FileEntry };
+    await refreshCurrentView();
+    setPreviewEntry(data.entry);
+  }
+
   async function submitCreateFolder(name: string) {
     if (!name.trim()) return;
     const res = await fetch("/api/files", {
@@ -372,7 +399,12 @@ export default function HomePage() {
     await refreshCurrentView();
   }
 
-  async function uploadSingleFile(file: File, overwrite = false) {
+  async function uploadSingleFile(
+    file: File,
+    overwrite = false,
+    targetDirOverride?: string
+  ) {
+    const destDir = targetDirOverride ?? currentPath;
     const taskId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     setUploadTasks((prev) => [
       ...prev,
@@ -384,7 +416,7 @@ export default function HomePage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          targetDir: currentPath,
+          targetDir: destDir,
           fileName: file.name,
           totalSize: file.size,
           overwrite,
@@ -397,7 +429,7 @@ export default function HomePage() {
           message: t.replaceMsg(file.name),
           confirmLabel: t.replaceBtn,
           cancelLabel: t.skipBtn,
-          onConfirm: () => uploadSingleFile(file, true),
+          onConfirm: () => uploadSingleFile(file, true, destDir),
         });
         return;
       }
@@ -467,6 +499,54 @@ export default function HomePage() {
     for (const file of Array.from(files)) {
       await uploadSingleFile(file);
     }
+  }
+
+  async function handleFolderSelected(files: FileList | null) {
+    if (!files?.length) return;
+    const createdDirs = new Set<string>();
+    for (const file of Array.from(files)) {
+      const rel = (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
+      const parts = rel.split("/").filter(Boolean);
+      const subDir = parts.slice(0, -1).join("/");
+      const targetDir = subDir
+        ? currentPath
+          ? `${currentPath}/${subDir}`
+          : subDir
+        : currentPath;
+
+      if (subDir) {
+        const segments = subDir.split("/");
+        let acc = currentPath;
+        for (const seg of segments) {
+          const full = acc ? `${acc}/${seg}` : seg;
+          if (!createdDirs.has(full)) {
+            await fetch("/api/files", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ path: acc, name: seg }),
+            }).catch(() => {});
+            createdDirs.add(full);
+          }
+          acc = full;
+        }
+      }
+
+      await uploadSingleFile(file, false, targetDir);
+    }
+  }
+
+  async function handleDuplicateEntry(entry: FileEntry) {
+    const res = await fetch("/api/files/duplicate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: entry.path }),
+    });
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      setBannerError(data.error || "Failed to duplicate item");
+      return;
+    }
+    await refreshCurrentView();
   }
 
   async function handleZipImport(files: FileList | null) {
@@ -656,11 +736,15 @@ export default function HomePage() {
             setSection("drive");
             setCurrentPath(folderPath);
           }}
+          onOpenDuplicates={() => setDuplicatesOpen(true)}
+          onOpenServerStatus={() => setServerStatusOpen(true)}
           quota={quota}
           drawerOpen={drawerOpen}
           onCloseDrawer={() => setDrawerOpen(false)}
           onCreateFolder={() => setNewFolderOpen(true)}
+          onCreateTextFile={() => setNewTextFileOpen(true)}
           onTriggerUploadFiles={() => fileInputRef.current?.click()}
+          onTriggerUploadFolder={() => folderInputRef.current?.click()}
           onTriggerUploadZip={() => zipInputRef.current?.click()}
           t={t}
         />
@@ -787,6 +871,8 @@ export default function HomePage() {
                 onDownloadEntry={handleDownloadEntry}
                 onToggleStar={handleToggleStar}
                 onShowDetails={(entry) => setDetailsTarget(entry)}
+                onShareEntry={(entry) => setShareTarget(entry)}
+                onDuplicateEntry={(entry) => void handleDuplicateEntry(entry)}
                 onRenameEntry={(entry) => setRenameTarget(entry)}
                 onMoveEntry={(entry) => setMoveTargets([entry.path])}
                 onDeleteEntry={(entry) =>
@@ -834,6 +920,18 @@ export default function HomePage() {
       />
 
       <input
+        ref={folderInputRef}
+        type="file"
+        multiple
+        webkitdirectory=""
+        className="hidden"
+        onChange={(e) => {
+          void handleFolderSelected(e.target.files);
+          e.target.value = "";
+        }}
+      />
+
+      <input
         ref={zipInputRef}
         type="file"
         accept=".zip,application/zip"
@@ -854,7 +952,53 @@ export default function HomePage() {
 
       <PreviewModal
         entry={previewEntry}
+        hasPrev={
+          previewEntry !== null &&
+          entries.filter((e) => !e.isDir).findIndex((e) => e.path === previewEntry.path) > 0
+        }
+        hasNext={
+          previewEntry !== null &&
+          (() => {
+            const fileList = entries.filter((e) => !e.isDir);
+            const idx = fileList.findIndex((e) => e.path === previewEntry.path);
+            return idx >= 0 && idx < fileList.length - 1;
+          })()
+        }
+        onPrev={() => {
+          if (!previewEntry) return;
+          const fileList = entries.filter((e) => !e.isDir);
+          const idx = fileList.findIndex((e) => e.path === previewEntry.path);
+          if (idx > 0) setPreviewEntry(fileList[idx - 1]);
+        }}
+        onNext={() => {
+          if (!previewEntry) return;
+          const fileList = entries.filter((e) => !e.isDir);
+          const idx = fileList.findIndex((e) => e.path === previewEntry.path);
+          if (idx >= 0 && idx < fileList.length - 1) setPreviewEntry(fileList[idx + 1]);
+        }}
         onClose={() => setPreviewEntry(null)}
+        onSaved={refreshCurrentView}
+        t={t}
+      />
+
+      <DuplicatesModal
+        open={duplicatesOpen}
+        onTrashPath={async (p) => {
+          await deletePaths([p]);
+        }}
+        onClose={() => setDuplicatesOpen(false)}
+        t={t}
+      />
+
+      <ServerStatusModal
+        open={serverStatusOpen}
+        onClose={() => setServerStatusOpen(false)}
+        t={t}
+      />
+
+      <ShareDialog
+        entry={shareTarget}
+        onClose={() => setShareTarget(null)}
         t={t}
       />
 
@@ -867,6 +1011,17 @@ export default function HomePage() {
         cancelLabel={t.cancel}
         onSubmit={submitCreateFolder}
         onClose={() => setNewFolderOpen(false)}
+      />
+
+      <FormDialog
+        open={newTextFileOpen}
+        title={t.newTextFile}
+        label={t.textFileNameLabel}
+        placeholder={t.textFileNamePlaceholder}
+        submitLabel={t.createBtn}
+        cancelLabel={t.cancel}
+        onSubmit={submitCreateTextFile}
+        onClose={() => setNewTextFileOpen(false)}
       />
 
       <FormDialog

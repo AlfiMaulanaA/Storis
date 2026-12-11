@@ -9,7 +9,11 @@ export async function middleware(request: NextRequest) {
   if (
     PUBLIC_PATHS.has(pathname) ||
     pathname.startsWith("/_next/") ||
-    pathname === "/favicon.ico"
+    pathname === "/favicon.ico" ||
+    pathname.startsWith("/share/") ||
+    (pathname.startsWith("/api/share/") && pathname !== "/api/share") ||
+    pathname === "/api/webdav" ||
+    pathname.startsWith("/api/webdav/")
   ) {
     return NextResponse.next();
   }

@@ -17,6 +17,7 @@ export function SettingsModal({
   t: Messages;
 }) {
   const [quotaPercent, setQuotaPercent] = useState(initialQuotaPercent);
+  const [trashRetentionDays, setTrashRetentionDays] = useState(0);
   const [quotaMsg, setQuotaMsg] = useState("");
   const [quotaErr, setQuotaErr] = useState("");
 
@@ -36,6 +37,14 @@ export function SettingsModal({
     setConfirmPassword("");
     setPassMsg("");
     setPassErr("");
+    fetch("/api/settings")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { trashRetentionDays?: number } | null) => {
+        if (data && typeof data.trashRetentionDays === "number") {
+          setTrashRetentionDays(data.trashRetentionDays);
+        }
+      })
+      .catch(() => {});
   }, [open, initialQuotaPercent]);
 
   useEffect(() => {
@@ -56,7 +65,7 @@ export function SettingsModal({
     const res = await fetch("/api/settings", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ quotaPercent }),
+      body: JSON.stringify({ quotaPercent, trashRetentionDays }),
     });
     const data = (await res.json().catch(() => ({}))) as { error?: string };
     if (!res.ok) {
@@ -147,9 +156,34 @@ export function SettingsModal({
             >
               100%
             </button>
+          </div>
+
+          <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h4 className="text-xs font-medium text-[#1F1F1F]">
+                {t.trashRetentionTitle}
+              </h4>
+              <p className="text-[11px] text-[#5F6368]">
+                {t.trashRetentionDesc}
+              </p>
+            </div>
+            <select
+              value={trashRetentionDays}
+              onChange={(e) => setTrashRetentionDays(Number(e.target.value))}
+              className="h-9 px-3 rounded-xl border border-[#747775] bg-white text-xs text-[#1F1F1F]"
+            >
+              <option value={0}>{t.retentionNever}</option>
+              <option value={7}>{t.retentionDays(7)}</option>
+              <option value={14}>{t.retentionDays(14)}</option>
+              <option value={30}>{t.retentionDays(30)}</option>
+              <option value={90}>{t.retentionDays(90)}</option>
+            </select>
+          </div>
+
+          <div className="flex justify-end">
             <button
               type="submit"
-              className="ml-auto min-h-[40px] px-4 rounded-full bg-[#0B57D0] text-white text-xs font-medium hover:bg-[#0842A0] cursor-pointer"
+              className="min-h-[40px] px-4 rounded-full bg-[#0B57D0] text-white text-xs font-medium hover:bg-[#0842A0] cursor-pointer"
             >
               {t.saveQuotaBtn}
             </button>
@@ -220,6 +254,16 @@ export function SettingsModal({
             </button>
           </div>
         </form>
+
+        <div className="mt-6 pt-5 border-t border-[#E5E9F0]">
+          <h3 className="text-sm font-medium text-[#1F1F1F]">{t.webdavTitle}</h3>
+          <p className="text-xs text-[#5F6368] mt-0.5">{t.webdavDesc}</p>
+          <code className="mt-2 block px-3 py-2 rounded-xl bg-[#F7F9FC] border border-[#E5E9F0] text-xs text-[#1F1F1F] font-mono break-all">
+            {typeof window !== "undefined"
+              ? `${window.location.origin}/api/webdav`
+              : "/api/webdav"}
+          </code>
+        </div>
       </div>
     </div>
   );

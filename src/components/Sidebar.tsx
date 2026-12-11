@@ -21,11 +21,15 @@ export function Sidebar({
   onSelectSection,
   onSelectCategory,
   onSelectFolder,
+  onOpenDuplicates,
+  onOpenServerStatus,
   quota,
   drawerOpen,
   onCloseDrawer,
   onCreateFolder,
+  onCreateTextFile,
   onTriggerUploadFiles,
+  onTriggerUploadFolder,
   onTriggerUploadZip,
   t,
 }: {
@@ -36,11 +40,15 @@ export function Sidebar({
   onSelectSection: (s: NavSection) => void;
   onSelectCategory: (cat: FileTypeFilter) => void;
   onSelectFolder: (folderPath: string) => void;
+  onOpenDuplicates: () => void;
+  onOpenServerStatus: () => void;
   quota: QuotaInfo | null;
   drawerOpen: boolean;
   onCloseDrawer: () => void;
   onCreateFolder: () => void;
+  onCreateTextFile: () => void;
   onTriggerUploadFiles: () => void;
+  onTriggerUploadFolder: () => void;
   onTriggerUploadZip: () => void;
   t: Messages;
 }) {
@@ -111,6 +119,21 @@ export function Sidebar({
                 </svg>
                 <span>{t.newFolder}</span>
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onCloseDrawer();
+                  onCreateTextFile();
+                }}
+                className="w-full min-h-[44px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] flex items-center gap-3 cursor-pointer"
+              >
+                <svg className="w-4 h-4 text-[#5F6368]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <path d="M14 2v6h6M12 18v-6M9 15h6" strokeLinecap="round" />
+                </svg>
+                <span>{t.newTextFile}</span>
+              </button>
               <div className="my-1 border-t border-[#E5E9F0]" />
               <button
                 type="button"
@@ -127,6 +150,22 @@ export function Sidebar({
                   <line x1="12" y1="3" x2="12" y2="15" />
                 </svg>
                 <span>{t.uploadFiles}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onCloseDrawer();
+                  onTriggerUploadFolder();
+                }}
+                className="w-full min-h-[44px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] flex items-center gap-3 cursor-pointer"
+              >
+                <svg className="w-4 h-4 text-[#5F6368]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                  <polyline points="15 13 12 10 9 13" />
+                  <line x1="12" y1="10" x2="12" y2="17" />
+                </svg>
+                <span>{t.uploadFolder}</span>
               </button>
               <button
                 type="button"
@@ -220,6 +259,38 @@ export function Sidebar({
               <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m5 0V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2" />
             </svg>
             <span>{t.trash}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onCloseDrawer();
+              onOpenDuplicates();
+            }}
+            className={navClass(false)}
+          >
+            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="9" y="9" width="13" height="13" rx="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+            <span>{t.duplicatesTitle}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onCloseDrawer();
+              onOpenServerStatus();
+            }}
+            className={navClass(false)}
+          >
+            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="2" y="3" width="20" height="8" rx="2" />
+              <rect x="2" y="13" width="20" height="8" rx="2" />
+              <circle cx="6" cy="7" r="1" fill="currentColor" />
+              <circle cx="6" cy="17" r="1" fill="currentColor" />
+            </svg>
+            <span>{t.serverStatusTitle}</span>
           </button>
         </nav>
 

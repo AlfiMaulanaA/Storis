@@ -6,6 +6,7 @@ import {
   appendChunk,
   finalizeUpload,
 } from "@/lib/upload-service";
+import { logActivity } from "@/lib/server-status";
 import { toErrorResponse } from "@/lib/api-error";
 
 export const runtime = "nodejs";
@@ -38,6 +39,7 @@ export async function POST(
     const cfg = getConfig();
     const db = getDb(cfg.metaDir);
     const result = await finalizeUpload(cfg.dataDir, db, uploadId);
+    logActivity(db, "upload", result.path, `${result.size} B`);
     return NextResponse.json(result);
   } catch (err) {
     return toErrorResponse(err);

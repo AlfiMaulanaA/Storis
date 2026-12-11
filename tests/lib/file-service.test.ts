@@ -125,4 +125,53 @@ describe("file service and trash lifecycle", () => {
     expect(starred2).toBe(false);
     expect(await listStarredEntries(dataDir, db)).toEqual([]);
   });
+
+  it("duplicates files and folders with unique copy names and respects quota", async () => {
+    await createFolder(dataDir, "", "Work");
+    fs.writeFileSync(path.join(dataDir, "Work/spec.txt"), "abc");
+
+    const { duplicateEntry } = await import("@/lib/file-service");
+    const copy1 = await duplicateEntry(dataDir, "Work/spec.txt");
+    expect(copy1.name).toBe("spec - Copy.txt");
+    expect(fs.readFileSync(path.join(dataDir, copy1.path), "utf8")).toBe("abc");
+
+    const copy2 = await duplicateEntry(dataDir, "Work/spec.txt");
+    expect(copy2.name).toBe("spec - Copy (2).txt");
+
+    const folderCopy = await duplicateEntry(dataDir, "Work");
+    expect(folderCopy.name).toBe("Work - Copy");
+    expect(
+      fs.readFileSync(path.join(dataDir, "Work - Copy/spec.txt"), "utf8")
+    ).toBe("abc");
+  });
+
+  it("finds identical duplicate files by size and SHA-256 stream hash", async () => {
+    fs.writeFileSync(path.join(dataDir, "a.txt"), "same-content");
+    await createFolder(dataDir, "", "Sub");
+    fs.writeFileSync(path.join(dataDir, "Sub/b.txt"), "same-content");
+    fs.writeFileSync(path.join(dataDir, "unique.txt"), "different-content");
+
+    const { findDuplicateFiles } = await import("@/lib/file-service");
+    const groups = await findDuplicateFiles(dataDir);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].entries.map((e) => e.path).sort()).toEqual([
+      "Sub/b.txt",
+      "a.txt",
+    ]);
+  });
+
+  it("rejects saveTextFile on existing directory and skips symlinks in duplicateEntry", async () => {
+    await createFolder(dataDir, "", "DirTarget");
+    const { saveTextFile, duplicateEntry } = await import("@/lib/file-service");
+    await expect(saveTextFile(dataDir, "DirTarget", "hello")).rejects.toThrow(
+      ConflictError
+    );
+
+    await createFolder(dataDir, "", "WithLink");
+    fs.writeFileSync(path.join(dataDir, "WithLink/real.txt"), "ok");
+    fs.symlinkSync("/etc/hostname", path.join(dataDir, "WithLink/link.txt"));
+    const dup = await duplicateEntry(dataDir, "WithLink");
+    expect(fs.existsSync(path.join(dataDir, dup.path, "real.txt"))).toBe(true);
+    expect(fs.existsSync(path.join(dataDir, dup.path, "link.txt"))).toBe(false);
+  });
 });
