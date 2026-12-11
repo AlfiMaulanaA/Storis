@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { FileEntry } from "@/lib/file-service";
+import type {
+  DateRangeFilter,
+  FileEntry,
+  FileTypeFilter,
+  SortOption,
+} from "@/lib/file-service";
 import type { Messages } from "@/lib/i18n";
 import { formatBytes, formatDate } from "@/lib/format";
 
@@ -64,22 +69,26 @@ function EntryIcon({ entry }: { entry: FileEntry }) {
 
 function ItemMenu({
   entry,
+  isStarred,
   isOpen,
   onToggle,
   onClose,
   onOpen,
   onDownload,
+  onToggleStar,
   onRename,
   onMove,
   onDelete,
   t,
 }: {
   entry: FileEntry;
+  isStarred: boolean;
   isOpen: boolean;
   onToggle: () => void;
   onClose: () => void;
   onOpen: () => void;
   onDownload: () => void;
+  onToggleStar: () => void;
   onRename: () => void;
   onMove: () => void;
   onDelete: () => void;
@@ -153,6 +162,16 @@ function ItemMenu({
             type="button"
             onClick={() => {
               onClose();
+              onToggleStar();
+            }}
+            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] cursor-pointer"
+          >
+            {isStarred ? t.removeFromStarred : t.addToStarred}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
               onRename();
             }}
             className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] cursor-pointer"
@@ -187,18 +206,32 @@ function ItemMenu({
 }
 
 export function FileWorkspace({
+  titleOverride,
   currentPath,
   entries,
+  starredPaths,
   loading,
   viewMode,
   selectedPaths,
   isSearchMode,
+  typeFilter,
+  dateFilter,
+  dateFrom,
+  dateTo,
+  sortOption,
+  onTypeFilterChange,
+  onDateFilterChange,
+  onDateFromChange,
+  onDateToChange,
+  onSortChange,
+  onResetFilters,
   onNavigate,
   onToggleSelect,
   onToggleSelectAll,
   onClearSelection,
   onOpenEntry,
   onDownloadEntry,
+  onToggleStar,
   onRenameEntry,
   onMoveEntry,
   onDeleteEntry,
@@ -209,18 +242,32 @@ export function FileWorkspace({
   onTriggerUploadFiles,
   t,
 }: {
+  titleOverride?: string;
   currentPath: string;
   entries: FileEntry[];
+  starredPaths: Set<string>;
   loading: boolean;
   viewMode: "grid" | "list";
   selectedPaths: Set<string>;
   isSearchMode: boolean;
+  typeFilter: FileTypeFilter;
+  dateFilter: DateRangeFilter;
+  dateFrom: string;
+  dateTo: string;
+  sortOption: SortOption;
+  onTypeFilterChange: (v: FileTypeFilter) => void;
+  onDateFilterChange: (v: DateRangeFilter) => void;
+  onDateFromChange: (v: string) => void;
+  onDateToChange: (v: string) => void;
+  onSortChange: (v: SortOption) => void;
+  onResetFilters: () => void;
   onNavigate: (path: string) => void;
   onToggleSelect: (path: string) => void;
   onToggleSelectAll: () => void;
   onClearSelection: () => void;
   onOpenEntry: (entry: FileEntry) => void;
   onDownloadEntry: (entry: FileEntry) => void;
+  onToggleStar: (entry: FileEntry) => void;
   onRenameEntry: (entry: FileEntry) => void;
   onMoveEntry: (entry: FileEntry) => void;
   onDeleteEntry: (entry: FileEntry) => void;
@@ -236,6 +283,8 @@ export function FileWorkspace({
   const selectedCount = selectedPaths.size;
   const folders = entries.filter((e) => e.isDir);
   const files = entries.filter((e) => !e.isDir);
+  const hasActiveFilters =
+    typeFilter !== "all" || dateFilter !== "all" || sortOption !== "name_asc";
 
   return (
     <section
@@ -262,9 +311,9 @@ export function FileWorkspace({
                 : "text-[#5F6368] hover:bg-[#F0F4F9]"
             }`}
           >
-            {isSearchMode ? t.searchResults : t.myDrive}
+            {titleOverride || (isSearchMode ? t.searchResults : t.myDrive)}
           </button>
-          {!isSearchMode &&
+          {!isSearchMode && !titleOverride &&
             parts.map((part, idx) => {
               const target = parts.slice(0, idx + 1).join("/");
               const isLast = idx === parts.length - 1;
@@ -324,6 +373,81 @@ export function FileWorkspace({
               {t.delete}
             </button>
           </div>
+        ) : null}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 pb-4">
+        <select
+          aria-label={t.filterType}
+          value={typeFilter}
+          onChange={(e) => onTypeFilterChange(e.target.value as FileTypeFilter)}
+          className="h-9 px-3 rounded-lg border border-[#C4C7C5] bg-white text-xs font-medium text-[#1F1F1F] cursor-pointer"
+        >
+          <option value="all">{t.typeAll}</option>
+          <option value="folder">{t.typeFolder}</option>
+          <option value="image">{t.images}</option>
+          <option value="video">{t.videos}</option>
+          <option value="audio">{t.audio}</option>
+          <option value="document">{t.documents}</option>
+          <option value="archive">{t.archives}</option>
+        </select>
+
+        <select
+          aria-label={t.filterDate}
+          value={dateFilter}
+          onChange={(e) => onDateFilterChange(e.target.value as DateRangeFilter)}
+          className="h-9 px-3 rounded-lg border border-[#C4C7C5] bg-white text-xs font-medium text-[#1F1F1F] cursor-pointer"
+        >
+          <option value="all">{t.dateAll}</option>
+          <option value="today">{t.dateToday}</option>
+          <option value="7d">{t.date7d}</option>
+          <option value="30d">{t.date30d}</option>
+          <option value="year">{t.dateYear}</option>
+          <option value="custom">{t.dateCustom}</option>
+        </select>
+
+        {dateFilter === "custom" ? (
+          <div className="flex items-center gap-1.5">
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => onDateFromChange(e.target.value)}
+              aria-label="From date"
+              className="h-9 px-2.5 rounded-lg border border-[#C4C7C5] bg-white text-xs text-[#1F1F1F]"
+            />
+            <span className="text-xs text-[#5F6368]">–</span>
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => onDateToChange(e.target.value)}
+              aria-label="To date"
+              className="h-9 px-2.5 rounded-lg border border-[#C4C7C5] bg-white text-xs text-[#1F1F1F]"
+            />
+          </div>
+        ) : null}
+
+        <select
+          aria-label={t.sortBy}
+          value={sortOption}
+          onChange={(e) => onSortChange(e.target.value as SortOption)}
+          className="h-9 px-3 rounded-lg border border-[#C4C7C5] bg-white text-xs font-medium text-[#1F1F1F] cursor-pointer"
+        >
+          <option value="name_asc">{t.sortNameAsc}</option>
+          <option value="name_desc">{t.sortNameDesc}</option>
+          <option value="newest">{t.sortNewest}</option>
+          <option value="oldest">{t.sortOldest}</option>
+          <option value="largest">{t.sortLargest}</option>
+          <option value="smallest">{t.sortSmallest}</option>
+        </select>
+
+        {hasActiveFilters ? (
+          <button
+            type="button"
+            onClick={onResetFilters}
+            className="h-9 px-3 rounded-lg text-xs font-medium text-[#0B57D0] hover:bg-[#E8F0FE] cursor-pointer"
+          >
+            {t.resetFilters}
+          </button>
         ) : null}
       </div>
 
@@ -387,6 +511,7 @@ export function FileWorkspace({
                       </button>
                       <ItemMenu
                         entry={folder}
+                        isStarred={starredPaths.has(folder.path)}
                         isOpen={openMenuPath === folder.path}
                         onToggle={() =>
                           setOpenMenuPath((p) =>
@@ -396,6 +521,7 @@ export function FileWorkspace({
                         onClose={() => setOpenMenuPath(null)}
                         onOpen={() => onOpenEntry(folder)}
                         onDownload={() => onDownloadEntry(folder)}
+                        onToggleStar={() => onToggleStar(folder)}
                         onRename={() => onRenameEntry(folder)}
                         onMove={() => onMoveEntry(folder)}
                         onDelete={() => onDeleteEntry(folder)}
@@ -446,6 +572,7 @@ export function FileWorkspace({
                         </button>
                         <ItemMenu
                           entry={file}
+                          isStarred={starredPaths.has(file.path)}
                           isOpen={openMenuPath === file.path}
                           onToggle={() =>
                             setOpenMenuPath((p) =>
@@ -455,6 +582,7 @@ export function FileWorkspace({
                           onClose={() => setOpenMenuPath(null)}
                           onOpen={() => onOpenEntry(file)}
                           onDownload={() => onDownloadEntry(file)}
+                          onToggleStar={() => onToggleStar(file)}
                           onRename={() => onRenameEntry(file)}
                           onMove={() => onMoveEntry(file)}
                           onDelete={() => onDeleteEntry(file)}
@@ -553,6 +681,7 @@ export function FileWorkspace({
                       <div className="inline-flex justify-end">
                         <ItemMenu
                           entry={entry}
+                          isStarred={starredPaths.has(entry.path)}
                           isOpen={openMenuPath === entry.path}
                           onToggle={() =>
                             setOpenMenuPath((p) =>
@@ -562,6 +691,7 @@ export function FileWorkspace({
                           onClose={() => setOpenMenuPath(null)}
                           onOpen={() => onOpenEntry(entry)}
                           onDownload={() => onDownloadEntry(entry)}
+                          onToggleStar={() => onToggleStar(entry)}
                           onRename={() => onRenameEntry(entry)}
                           onMove={() => onMoveEntry(entry)}
                           onDelete={() => onDeleteEntry(entry)}

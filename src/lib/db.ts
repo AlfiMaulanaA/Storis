@@ -56,6 +56,11 @@ export function getDb(metaDir?: string): Database.Database {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS starred_items (
+      path TEXT PRIMARY KEY,
+      starred_at INTEGER NOT NULL
+    );
   `);
 
   dbCache.set(dbPath, db);

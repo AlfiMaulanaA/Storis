@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db";
 import {
   createFolder,
   listDirectory,
+  listStarredPaths,
   moveToTrash,
   renameOrMoveEntry,
 } from "@/lib/file-service";
@@ -14,9 +15,14 @@ export const runtime = "nodejs";
 export async function GET(request: NextRequest) {
   try {
     const cfg = getConfig();
+    const db = getDb(cfg.metaDir);
     const relPath = request.nextUrl.searchParams.get("path") || "";
     const entries = await listDirectory(cfg.dataDir, relPath);
-    return NextResponse.json({ path: relPath, entries });
+    return NextResponse.json({
+      path: relPath,
+      entries,
+      starredPaths: listStarredPaths(db),
+    });
   } catch (err) {
     return toErrorResponse(err);
   }

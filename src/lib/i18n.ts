@@ -23,7 +23,38 @@ export interface Messages {
   uploadFiles: string;
   importZip: string;
   myDrive: string;
+  allFiles: string;
+  recent: string;
+  starred: string;
   trash: string;
+  categories: string;
+  images: string;
+  videos: string;
+  audio: string;
+  documents: string;
+  archives: string;
+  sidebarFolders: string;
+  noFoldersYet: string;
+  addToStarred: string;
+  removeFromStarred: string;
+  filterType: string;
+  filterDate: string;
+  sortBy: string;
+  typeAll: string;
+  typeFolder: string;
+  dateAll: string;
+  dateToday: string;
+  date7d: string;
+  date30d: string;
+  dateYear: string;
+  dateCustom: string;
+  sortNameAsc: string;
+  sortNameDesc: string;
+  sortNewest: string;
+  sortOldest: string;
+  sortLargest: string;
+  sortSmallest: string;
+  resetFilters: string;
   closeMenu: string;
   openMenu: string;
   // Storage
@@ -139,7 +170,38 @@ export const DICT: Record<Locale, Messages> = {
     uploadFiles: "Upload files",
     importZip: "Import & extract ZIP",
     myDrive: "My Drive",
+    allFiles: "All Files",
+    recent: "Recent",
+    starred: "Starred",
     trash: "Trash",
+    categories: "Categories",
+    images: "Images",
+    videos: "Videos",
+    audio: "Audio",
+    documents: "Documents",
+    archives: "Archives",
+    sidebarFolders: "Folders",
+    noFoldersYet: "No folders yet",
+    addToStarred: "Add to Starred",
+    removeFromStarred: "Remove from Starred",
+    filterType: "Type",
+    filterDate: "Modified",
+    sortBy: "Sort",
+    typeAll: "All types",
+    typeFolder: "Folders",
+    dateAll: "Any time",
+    dateToday: "Today",
+    date7d: "Last 7 days",
+    date30d: "Last 30 days",
+    dateYear: "This year",
+    dateCustom: "Custom range",
+    sortNameAsc: "Name (A–Z)",
+    sortNameDesc: "Name (Z–A)",
+    sortNewest: "Newest first",
+    sortOldest: "Oldest first",
+    sortLargest: "Largest first",
+    sortSmallest: "Smallest first",
+    resetFilters: "Reset",
     closeMenu: "Close menu",
     openMenu: "Open navigation menu",
     storage: "Storage",
@@ -255,7 +317,38 @@ export const DICT: Record<Locale, Messages> = {
     uploadFiles: "Upload file",
     importZip: "Import & ekstrak ZIP",
     myDrive: "Drive Saya",
+    allFiles: "Semua File",
+    recent: "Terbaru",
+    starred: "Favorit",
     trash: "Sampah",
+    categories: "Kategori",
+    images: "Gambar",
+    videos: "Video",
+    audio: "Audio",
+    documents: "Dokumen",
+    archives: "Arsip ZIP",
+    sidebarFolders: "Folder",
+    noFoldersYet: "Belum ada folder",
+    addToStarred: "Tambah ke Favorit",
+    removeFromStarred: "Hapus dari Favorit",
+    filterType: "Tipe",
+    filterDate: "Tanggal",
+    sortBy: "Urutkan",
+    typeAll: "Semua tipe",
+    typeFolder: "Folder",
+    dateAll: "Kapan saja",
+    dateToday: "Hari ini",
+    date7d: "7 hari terakhir",
+    date30d: "30 hari terakhir",
+    dateYear: "Tahun ini",
+    dateCustom: "Rentang khusus",
+    sortNameAsc: "Nama (A–Z)",
+    sortNameDesc: "Nama (Z–A)",
+    sortNewest: "Terbaru dulu",
+    sortOldest: "Terlama dulu",
+    sortLargest: "Terbesar dulu",
+    sortSmallest: "Terkecil dulu",
+    resetFilters: "Reset",
     closeMenu: "Tutup menu",
     openMenu: "Buka menu navigasi",
     storage: "Penyimpanan",

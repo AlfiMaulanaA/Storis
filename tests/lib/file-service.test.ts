@@ -97,4 +97,32 @@ describe("file service and trash lifecycle", () => {
       renameOrMoveEntry(dataDir, "Safe", "Safe/Sub/Safe")
     ).rejects.toThrow();
   });
+
+  it("filters by type, date, sort order, and manages starred items", async () => {
+    const db = getDb(metaDir);
+    await createFolder(dataDir, "", "Media");
+    fs.writeFileSync(path.join(dataDir, "Media/photo.jpg"), "12345");
+    fs.writeFileSync(path.join(dataDir, "Media/clip.mp4"), "1234567890");
+    fs.writeFileSync(path.join(dataDir, "readme.txt"), "hi");
+
+    const { searchEntriesFiltered, toggleStarred, listStarredEntries } =
+      await import("@/lib/file-service");
+
+    const images = await searchEntriesFiltered(dataDir, { type: "image" });
+    expect(images.map((e) => e.name)).toEqual(["photo.jpg"]);
+
+    const sortedBySize = await searchEntriesFiltered(dataDir, {
+      sort: "largest",
+    });
+    expect(sortedBySize[0].name).toBe("clip.mp4");
+
+    const starred1 = toggleStarred(db, "Media/photo.jpg");
+    expect(starred1).toBe(true);
+    const starredList = await listStarredEntries(dataDir, db);
+    expect(starredList.map((e) => e.path)).toEqual(["Media/photo.jpg"]);
+
+    const starred2 = toggleStarred(db, "Media/photo.jpg");
+    expect(starred2).toBe(false);
+    expect(await listStarredEntries(dataDir, db)).toEqual([]);
+  });
 });

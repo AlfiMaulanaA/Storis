@@ -201,12 +201,125 @@ export async function renameOrMoveEntry(
   };
 }
 
-export async function searchEntries(
+export type FileTypeFilter =
+  | "all"
+  | "folder"
+  | "image"
+  | "video"
+  | "audio"
+  | "document"
+  | "archive";
+
+export type DateRangeFilter =
+  | "all"
+  | "today"
+  | "7d"
+  | "30d"
+  | "year"
+  | "custom";
+
+export type SortOption =
+  | "name_asc"
+  | "name_desc"
+  | "newest"
+  | "oldest"
+  | "largest"
+  | "smallest";
+
+export interface SearchFilterOptions {
+  query?: string;
+  type?: FileTypeFilter;
+  dateRange?: DateRangeFilter;
+  dateFrom?: number;
+  dateTo?: number;
+  sort?: SortOption;
+  limit?: number;
+}
+
+function matchesTypeFilter(entry: FileEntry, type: FileTypeFilter): boolean {
+  if (type === "all") return true;
+  if (type === "folder") return entry.isDir;
+  if (entry.isDir) return false;
+  const mime = entry.mimeType || "";
+  if (type === "image") return mime.startsWith("image/");
+  if (type === "video") return mime.startsWith("video/");
+  if (type === "audio") return mime.startsWith("audio/");
+  if (type === "archive") return mime === "application/zip";
+  if (type === "document") {
+    return (
+      mime === "application/pdf" ||
+      mime.startsWith("text/") ||
+      mime.includes("json")
+    );
+  }
+  return true;
+}
+
+function matchesDateFilter(
+  updatedAt: number,
+  dateRange: DateRangeFilter,
+  dateFrom?: number,
+  dateTo?: number
+): boolean {
+  if (dateRange === "all") return true;
+  const now = new Date();
+  if (dateRange === "today") {
+    const startOfDay = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate()
+    ).getTime();
+    return updatedAt >= startOfDay;
+  }
+  if (dateRange === "7d") {
+    return updatedAt >= Date.now() - 7 * 24 * 60 * 60 * 1000;
+  }
+  if (dateRange === "30d") {
+    return updatedAt >= Date.now() - 30 * 24 * 60 * 60 * 1000;
+  }
+  if (dateRange === "year") {
+    const startOfYear = new Date(now.getFullYear(), 0, 1).getTime();
+    return updatedAt >= startOfYear;
+  }
+  if (dateRange === "custom") {
+    if (dateFrom !== undefined && Number.isFinite(dateFrom) && updatedAt < dateFrom) {
+      return false;
+    }
+    if (dateTo !== undefined && Number.isFinite(dateTo) && updatedAt > dateTo) {
+      return false;
+    }
+    return true;
+  }
+  return true;
+}
+
+export function sortFileEntries(
+  entries: FileEntry[],
+  sort: SortOption = "name_asc"
+): FileEntry[] {
+  return [...entries].sort((a, b) => {
+    if (sort === "newest") return b.updatedAt - a.updatedAt;
+    if (sort === "oldest") return a.updatedAt - b.updatedAt;
+    if (sort === "largest") return b.size - a.size;
+    if (sort === "smallest") return a.size - b.size;
+    if (sort === "name_desc") {
+      if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
+      return b.name.localeCompare(a.name);
+    }
+    if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
+    return a.name.localeCompare(b.name);
+  });
+}
+
+export async function searchEntriesFiltered(
   dataDir: string,
-  query: string
+  opts: SearchFilterOptions = {}
 ): Promise<FileEntry[]> {
-  const q = query.trim().toLowerCase();
-  if (!q) return [];
+  const q = (opts.query || "").trim().toLowerCase();
+  const type = opts.type || "all";
+  const dateRange = opts.dateRange || "all";
+  const sort = opts.sort || "name_asc";
+  const limit = opts.limit ?? 300;
 
   const matches: FileEntry[] = [];
   async function walk(dir: string) {
@@ -222,15 +335,22 @@ export async function searchEntries(
       }
       if (stat.isSymbolicLink()) continue;
       const isDir = stat.isDirectory();
-      if (item.name.toLowerCase().includes(q)) {
-        matches.push({
-          name: item.name,
-          path: toRelPosix(dataDir, full),
-          isDir,
-          size: isDir ? 0 : stat.size,
-          updatedAt: stat.mtimeMs,
-          mimeType: isDir ? null : guessMimeType(item.name),
-        });
+      const entry: FileEntry = {
+        name: item.name,
+        path: toRelPosix(dataDir, full),
+        isDir,
+        size: isDir ? 0 : stat.size,
+        updatedAt: stat.mtimeMs,
+        mimeType: isDir ? null : guessMimeType(item.name),
+      };
+
+      const nameOk = !q || item.name.toLowerCase().includes(q);
+      if (
+        nameOk &&
+        matchesTypeFilter(entry, type) &&
+        matchesDateFilter(entry.updatedAt, dateRange, opts.dateFrom, opts.dateTo)
+      ) {
+        matches.push(entry);
       }
       if (isDir) {
         await walk(full);
@@ -239,7 +359,64 @@ export async function searchEntries(
   }
 
   await walk(dataDir);
-  return matches.slice(0, 200);
+  return sortFileEntries(matches, sort).slice(0, limit);
+}
+
+export async function searchEntries(
+  dataDir: string,
+  query: string
+): Promise<FileEntry[]> {
+  if (!query.trim()) return [];
+  return searchEntriesFiltered(dataDir, { query, limit: 200 });
+}
+
+export function listStarredPaths(db: Database.Database): string[] {
+  const rows = db
+    .prepare(`SELECT path FROM starred_items ORDER BY starred_at DESC`)
+    .all() as Array<{ path: string }>;
+  return rows.map((r) => r.path);
+}
+
+export function toggleStarred(db: Database.Database, relPath: string): boolean {
+  const existing = db
+    .prepare(`SELECT path FROM starred_items WHERE path = ?`)
+    .get(relPath) as { path: string } | undefined;
+  if (existing) {
+    db.prepare(`DELETE FROM starred_items WHERE path = ?`).run(relPath);
+    return false;
+  }
+  db.prepare(
+    `INSERT INTO starred_items (path, starred_at) VALUES (?, ?)`
+  ).run(relPath, Date.now());
+  return true;
+}
+
+export async function listStarredEntries(
+  dataDir: string,
+  db: Database.Database
+): Promise<FileEntry[]> {
+  const paths = listStarredPaths(db);
+  const results: FileEntry[] = [];
+  for (const rel of paths) {
+    try {
+      const abs = resolveSafePath(dataDir, rel);
+      const stat = await fs.promises.lstat(abs);
+      if (stat.isSymbolicLink()) continue;
+      const isDir = stat.isDirectory();
+      const name = path.basename(abs);
+      results.push({
+        name,
+        path: toRelPosix(dataDir, abs),
+        isDir,
+        size: isDir ? 0 : stat.size,
+        updatedAt: stat.mtimeMs,
+        mimeType: isDir ? null : guessMimeType(name),
+      });
+    } catch {
+      // Skip missing or invalid paths
+    }
+  }
+  return results;
 }
 
 export async function moveToTrash(

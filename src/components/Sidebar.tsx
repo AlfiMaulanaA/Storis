@@ -1,14 +1,26 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { FileEntry, FileTypeFilter } from "@/lib/file-service";
 import type { Messages } from "@/lib/i18n";
 import { StorageWidget, type QuotaInfo } from "@/components/StorageWidget";
 
-export type NavSection = "drive" | "trash";
+export type NavSection =
+  | "drive"
+  | "all"
+  | "recent"
+  | "starred"
+  | "category"
+  | "trash";
 
 export function Sidebar({
   activeSection,
+  activeCategory,
+  currentPath,
+  rootFolders,
   onSelectSection,
+  onSelectCategory,
+  onSelectFolder,
   quota,
   drawerOpen,
   onCloseDrawer,
@@ -18,7 +30,12 @@ export function Sidebar({
   t,
 }: {
   activeSection: NavSection;
+  activeCategory: FileTypeFilter;
+  currentPath: string;
+  rootFolders: FileEntry[];
   onSelectSection: (s: NavSection) => void;
+  onSelectCategory: (cat: FileTypeFilter) => void;
+  onSelectFolder: (folderPath: string) => void;
   quota: QuotaInfo | null;
   drawerOpen: boolean;
   onCloseDrawer: () => void;
@@ -28,6 +45,7 @@ export function Sidebar({
   t: Messages;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [foldersOpen, setFoldersOpen] = useState(true);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -53,15 +71,22 @@ export function Sidebar({
     }
   }, [menuOpen]);
 
+  const navClass = (active: boolean) =>
+    `w-full min-h-[40px] px-3.5 rounded-full text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
+      active
+        ? "bg-[#C2E7FF] text-[#001D35] font-semibold"
+        : "text-[#444746] hover:bg-[#E9EEF6]"
+    }`;
+
   const content = (
-    <div className="h-full flex flex-col justify-between px-3 pb-4 pt-2 bg-[#F7F9FC]">
+    <div className="h-full flex flex-col justify-between px-3 pb-4 pt-2 bg-[#F7F9FC] overflow-y-auto">
       <div>
         <div className="relative" ref={menuRef}>
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
             aria-expanded={menuOpen}
-            className="min-h-[52px] px-5 rounded-2xl bg-white border border-[#E5E9F0] shadow-sm hover:bg-[#EDF2FA] hover:shadow text-[#1F1F1F] text-sm font-medium inline-flex items-center gap-3 transition-all cursor-pointer"
+            className="min-h-[50px] px-5 rounded-2xl bg-white border border-[#E5E9F0] shadow-sm hover:bg-[#EDF2FA] hover:shadow text-[#1F1F1F] text-sm font-medium inline-flex items-center gap-3 transition-all cursor-pointer"
           >
             <svg className="w-5 h-5 text-[#0B57D0]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <path d="M12 5v14M5 12h14" strokeLinecap="round" />
@@ -121,18 +146,14 @@ export function Sidebar({
           ) : null}
         </div>
 
-        <nav aria-label="Main navigation" className="mt-5 space-y-1">
+        <nav aria-label="Main navigation" className="mt-4 space-y-0.5">
           <button
             type="button"
             onClick={() => {
               onSelectSection("drive");
               onCloseDrawer();
             }}
-            className={`w-full min-h-[44px] px-4 rounded-full text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
-              activeSection === "drive"
-                ? "bg-[#C2E7FF] text-[#001D35] font-semibold"
-                : "text-[#444746] hover:bg-[#E9EEF6]"
-            }`}
+            className={navClass(activeSection === "drive" && currentPath === "")}
           >
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
               <path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" />
@@ -143,14 +164,56 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => {
+              onSelectSection("all");
+              onCloseDrawer();
+            }}
+            className={navClass(activeSection === "all")}
+          >
+            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+            </svg>
+            <span>{t.allFiles}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onSelectSection("recent");
+              onCloseDrawer();
+            }}
+            className={navClass(activeSection === "recent")}
+          >
+            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 3" strokeLinecap="round" />
+            </svg>
+            <span>{t.recent}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onSelectSection("starred");
+              onCloseDrawer();
+            }}
+            className={navClass(activeSection === "starred")}
+          >
+            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            <span>{t.starred}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
               onSelectSection("trash");
               onCloseDrawer();
             }}
-            className={`w-full min-h-[44px] px-4 rounded-full text-left text-sm flex items-center gap-3 transition-colors cursor-pointer ${
-              activeSection === "trash"
-                ? "bg-[#C2E7FF] text-[#001D35] font-semibold"
-                : "text-[#444746] hover:bg-[#E9EEF6]"
-            }`}
+            className={navClass(activeSection === "trash")}
           >
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <polyline points="3 6 5 6 21 6" />
@@ -159,9 +222,85 @@ export function Sidebar({
             <span>{t.trash}</span>
           </button>
         </nav>
+
+        <div className="mt-5 pt-3 border-t border-[#E5E9F0]">
+          <p className="px-3 text-[11px] font-semibold text-[#5F6368] mb-1.5">
+            {t.categories}
+          </p>
+          <div className="space-y-0.5">
+            {(
+              [
+                ["image", t.images],
+                ["video", t.videos],
+                ["document", t.documents],
+                ["archive", t.archives],
+              ] as Array<[FileTypeFilter, string]>
+            ).map(([cat, label]) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => {
+                  onSelectCategory(cat);
+                  onCloseDrawer();
+                }}
+                className={navClass(
+                  activeSection === "category" && activeCategory === cat
+                )}
+              >
+                <span className="w-2 h-2 rounded-full bg-[#747775] shrink-0" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-4 pt-3 border-t border-[#E5E9F0]">
+          <button
+            type="button"
+            onClick={() => setFoldersOpen((v) => !v)}
+            className="w-full px-3 py-1 flex items-center justify-between text-[11px] font-semibold text-[#5F6368] hover:text-[#1F1F1F] cursor-pointer"
+          >
+            <span>{t.sidebarFolders}</span>
+            <span>{foldersOpen ? "−" : "+"}</span>
+          </button>
+          {foldersOpen ? (
+            <div className="mt-1 space-y-0.5 max-h-44 overflow-y-auto">
+              {rootFolders.length === 0 ? (
+                <p className="px-3 py-1.5 text-xs text-[#747775]">
+                  {t.noFoldersYet}
+                </p>
+              ) : (
+                rootFolders.map((folder) => {
+                  const isFolderActive =
+                    activeSection === "drive" &&
+                    (currentPath === folder.path ||
+                      currentPath.startsWith(folder.path + "/"));
+                  return (
+                    <button
+                      key={folder.path}
+                      type="button"
+                      onClick={() => {
+                        onSelectFolder(folder.path);
+                        onCloseDrawer();
+                      }}
+                      className={navClass(isFolderActive)}
+                    >
+                      <svg className="w-4 h-4 shrink-0 text-[#5F6368]" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" />
+                      </svg>
+                      <span className="truncate">{folder.name}</span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          ) : null}
+        </div>
       </div>
 
-      <StorageWidget quota={quota} t={t} />
+      <div className="mt-4">
+        <StorageWidget quota={quota} t={t} />
+      </div>
     </div>
   );
 

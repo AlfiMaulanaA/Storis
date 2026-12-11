@@ -2,7 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { FileEntry, TrashEntry } from "@/lib/file-service";
+import type {
+  DateRangeFilter,
+  FileEntry,
+  FileTypeFilter,
+  SortOption,
+  TrashEntry,
+} from "@/lib/file-service";
 import { TopBar } from "@/components/TopBar";
 import { Sidebar, type NavSection } from "@/components/Sidebar";
 import type { QuotaInfo } from "@/components/StorageWidget";
@@ -23,8 +29,11 @@ const CHUNK_SIZE = 5 * 1024 * 1024; // 5 MB chunks
 export default function HomePage() {
   const router = useRouter();
   const [section, setSection] = useState<NavSection>("drive");
+  const [activeCategory, setActiveCategory] = useState<FileTypeFilter>("image");
   const [currentPath, setCurrentPath] = useState("");
   const [entries, setEntries] = useState<FileEntry[]>([]);
+  const [rootFolders, setRootFolders] = useState<FileEntry[]>([]);
+  const [starredPaths, setStarredPaths] = useState<Set<string>>(new Set());
   const [trashItems, setTrashItems] = useState<TrashEntry[]>([]);
   const [quota, setQuota] = useState<QuotaInfo | null>(null);
   const [loading, setLoading] = useState(true);
@@ -32,6 +41,11 @@ export default function HomePage() {
   const [locale, setLocale] = useState<Locale>("en");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [typeFilter, setTypeFilter] = useState<FileTypeFilter>("all");
+  const [dateFilter, setDateFilter] = useState<DateRangeFilter>("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [sortOption, setSortOption] = useState<SortOption>("name_asc");
   const [selectedPaths, setSelectedPaths] = useState<Set<string>>(new Set());
   const [previewEntry, setPreviewEntry] = useState<FileEntry | null>(null);
   const [uploadTasks, setUploadTasks] = useState<UploadTaskItem[]>([]);
@@ -59,6 +73,18 @@ export default function HomePage() {
     }
   }, []);
 
+  const loadRootFolders = useCallback(async () => {
+    const res = await fetch("/api/files?path=");
+    if (res.ok) {
+      const data = (await res.json()) as {
+        entries?: FileEntry[];
+        starredPaths?: string[];
+      };
+      setRootFolders((data.entries || []).filter((e) => e.isDir));
+      if (data.starredPaths) setStarredPaths(new Set(data.starredPaths));
+    }
+  }, []);
+
   const loadDirectory = useCallback(async (dirPath: string) => {
     setLoading(true);
     setBannerError("");
@@ -72,17 +98,74 @@ export default function HomePage() {
       }
       const data = (await res.json()) as {
         entries?: FileEntry[];
+        starredPaths?: string[];
         error?: string;
       };
       if (!res.ok) {
-        setBannerError(data.error || "Gagal memuat folder");
+        setBannerError(data.error || "Failed to load folder");
         return;
       }
       setEntries(data.entries || []);
+      if (data.starredPaths) setStarredPaths(new Set(data.starredPaths));
     } finally {
       setLoading(false);
     }
   }, [router]);
+
+  const loadFilteredSearch = useCallback(
+    async (opts: {
+      q?: string;
+      type?: FileTypeFilter;
+      date?: DateRangeFilter;
+      from?: string;
+      to?: string;
+      sort?: SortOption;
+      limit?: number;
+    }) => {
+      setLoading(true);
+      setBannerError("");
+      try {
+        const sp = new URLSearchParams();
+        if (opts.q) sp.set("q", opts.q);
+        if (opts.type && opts.type !== "all") sp.set("type", opts.type);
+        if (opts.date && opts.date !== "all") sp.set("date", opts.date);
+        if (opts.date === "custom" && opts.from) sp.set("dateFrom", opts.from);
+        if (opts.date === "custom" && opts.to) sp.set("dateTo", opts.to);
+        if (opts.sort) sp.set("sort", opts.sort);
+        if (opts.limit) sp.set("limit", String(opts.limit));
+        const res = await fetch(`/api/files/search?${sp.toString()}`);
+        if (res.ok) {
+          const data = (await res.json()) as {
+            entries?: FileEntry[];
+            starredPaths?: string[];
+          };
+          setEntries(data.entries || []);
+          if (data.starredPaths) setStarredPaths(new Set(data.starredPaths));
+        }
+      } finally {
+        setLoading(false);
+      }
+    },
+    []
+  );
+
+  const loadStarred = useCallback(async () => {
+    setLoading(true);
+    setBannerError("");
+    try {
+      const res = await fetch("/api/starred");
+      if (res.ok) {
+        const data = (await res.json()) as {
+          entries?: FileEntry[];
+          starredPaths?: string[];
+        };
+        setEntries(data.entries || []);
+        if (data.starredPaths) setStarredPaths(new Set(data.starredPaths));
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   const loadTrash = useCallback(async () => {
     setLoading(true);
@@ -112,7 +195,11 @@ export default function HomePage() {
 
   useEffect(() => {
     void loadQuota();
-  }, [loadQuota]);
+    void loadRootFolders();
+  }, [loadQuota, loadRootFolders]);
+
+  const hasFilters =
+    typeFilter !== "all" || dateFilter !== "all" || sortOption !== "name_asc";
 
   useEffect(() => {
     setSelectedPaths(new Set());
@@ -120,32 +207,112 @@ export default function HomePage() {
       void loadTrash();
       return;
     }
-    if (searchQuery.trim()) {
-      const timer = setTimeout(async () => {
-        setLoading(true);
-        try {
-          const res = await fetch(
-            `/api/files/search?q=${encodeURIComponent(searchQuery.trim())}`
-          );
-          if (res.ok) {
-            const data = (await res.json()) as { entries?: FileEntry[] };
-            setEntries(data.entries || []);
-          }
-        } finally {
-          setLoading(false);
-        }
-      }, 250);
+    if (section === "starred") {
+      void loadStarred();
+      return;
+    }
+    if (section === "recent") {
+      void loadFilteredSearch({
+        q: searchQuery.trim(),
+        type: typeFilter,
+        date: dateFilter,
+        from: dateFrom,
+        to: dateTo,
+        sort: sortOption === "name_asc" ? "newest" : sortOption,
+        limit: 50,
+      });
+      return;
+    }
+    if (section === "all" || section === "category") {
+      void loadFilteredSearch({
+        q: searchQuery.trim(),
+        type: section === "category" ? activeCategory : typeFilter,
+        date: dateFilter,
+        from: dateFrom,
+        to: dateTo,
+        sort: sortOption,
+      });
+      return;
+    }
+    if (searchQuery.trim() || hasFilters) {
+      const timer = setTimeout(() => {
+        void loadFilteredSearch({
+          q: searchQuery.trim(),
+          type: typeFilter,
+          date: dateFilter,
+          from: dateFrom,
+          to: dateTo,
+          sort: sortOption,
+        });
+      }, 200);
       return () => clearTimeout(timer);
     }
     void loadDirectory(currentPath);
-  }, [section, currentPath, searchQuery, loadDirectory, loadTrash]);
+  }, [
+    section,
+    activeCategory,
+    currentPath,
+    searchQuery,
+    typeFilter,
+    dateFilter,
+    dateFrom,
+    dateTo,
+    sortOption,
+    hasFilters,
+    loadDirectory,
+    loadFilteredSearch,
+    loadStarred,
+    loadTrash,
+  ]);
 
   async function refreshCurrentView() {
     await loadQuota();
+    await loadRootFolders();
     if (section === "trash") {
       await loadTrash();
-    } else if (!searchQuery.trim()) {
+    } else if (section === "starred") {
+      await loadStarred();
+    } else if (section === "recent") {
+      await loadFilteredSearch({
+        q: searchQuery.trim(),
+        type: typeFilter,
+        date: dateFilter,
+        from: dateFrom,
+        to: dateTo,
+        sort: sortOption === "name_asc" ? "newest" : sortOption,
+        limit: 50,
+      });
+    } else if (section === "all" || section === "category" || searchQuery.trim() || hasFilters) {
+      await loadFilteredSearch({
+        q: searchQuery.trim(),
+        type: section === "category" ? activeCategory : typeFilter,
+        date: dateFilter,
+        from: dateFrom,
+        to: dateTo,
+        sort: sortOption,
+      });
+    } else {
       await loadDirectory(currentPath);
+    }
+  }
+
+  async function handleToggleStar(entry: FileEntry) {
+    const res = await fetch("/api/starred", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: entry.path }),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { starred: boolean };
+      setStarredPaths((prev) => {
+        const next = new Set(prev);
+        if (data.starred) next.add(entry.path);
+        else next.delete(entry.path);
+        return next;
+      });
+      if (section === "starred") {
+        await loadStarred();
+      }
     }
   }
 
@@ -424,9 +591,29 @@ export default function HomePage() {
       <div className="flex flex-1 min-h-0">
         <Sidebar
           activeSection={section}
+          activeCategory={activeCategory}
+          currentPath={currentPath}
+          rootFolders={rootFolders}
           onSelectSection={(s) => {
             setSearchQuery("");
+            setTypeFilter("all");
+            setDateFilter("all");
+            setSortOption(s === "recent" ? "newest" : "name_asc");
+            if (s === "drive") setCurrentPath("");
             setSection(s);
+          }}
+          onSelectCategory={(cat) => {
+            setSearchQuery("");
+            setActiveCategory(cat);
+            setTypeFilter(cat);
+            setSection("category");
+          }}
+          onSelectFolder={(folderPath) => {
+            setSearchQuery("");
+            setTypeFilter("all");
+            setDateFilter("all");
+            setSection("drive");
+            setCurrentPath(folderPath);
           }}
           quota={quota}
           drawerOpen={drawerOpen}
@@ -482,14 +669,52 @@ export default function HomePage() {
               />
             ) : (
               <FileWorkspace
+                titleOverride={
+                  section === "all"
+                    ? t.allFiles
+                    : section === "recent"
+                      ? t.recent
+                      : section === "starred"
+                        ? t.starred
+                        : section === "category"
+                          ? {
+                              image: t.images,
+                              video: t.videos,
+                              document: t.documents,
+                              archive: t.archives,
+                              audio: t.audio,
+                              folder: t.folders,
+                              all: t.allFiles,
+                            }[activeCategory]
+                          : undefined
+                }
                 currentPath={currentPath}
                 entries={entries}
+                starredPaths={starredPaths}
                 loading={loading}
                 viewMode={viewMode}
                 selectedPaths={selectedPaths}
-                isSearchMode={searchQuery.trim().length > 0}
+                isSearchMode={searchQuery.trim().length > 0 || hasFilters}
+                typeFilter={typeFilter}
+                dateFilter={dateFilter}
+                dateFrom={dateFrom}
+                dateTo={dateTo}
+                sortOption={sortOption}
+                onTypeFilterChange={setTypeFilter}
+                onDateFilterChange={setDateFilter}
+                onDateFromChange={setDateFrom}
+                onDateToChange={setDateTo}
+                onSortChange={setSortOption}
+                onResetFilters={() => {
+                  setTypeFilter("all");
+                  setDateFilter("all");
+                  setDateFrom("");
+                  setDateTo("");
+                  setSortOption("name_asc");
+                }}
                 onNavigate={(p) => {
                   setSearchQuery("");
+                  setSection("drive");
                   setCurrentPath(p);
                 }}
                 onToggleSelect={(p) => {
@@ -511,12 +736,15 @@ export default function HomePage() {
                 onOpenEntry={(entry) => {
                   if (entry.isDir) {
                     setSearchQuery("");
+                    setSection("drive");
+                    setTypeFilter("all");
                     setCurrentPath(entry.path);
                   } else {
                     setPreviewEntry(entry);
                   }
                 }}
                 onDownloadEntry={handleDownloadEntry}
+                onToggleStar={handleToggleStar}
                 onRenameEntry={(entry) => setRenameTarget(entry)}
                 onMoveEntry={(entry) => setMoveTargets([entry.path])}
                 onDeleteEntry={(entry) =>
