@@ -1,0 +1,17 @@
+services:
+  storis:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: storis-nas
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${STORIS_PORT:-3095}:3000"
+    environment:
+      STORIS_DATA_DIR: /data
+      STORIS_META_DIR: /meta
+      STORIS_PASSWORD: ${STORIS_PASSWORD:-storis-local-pass}
+      STORIS_SESSION_SECRET: ${STORIS_SESSION_SECRET:-storis-dev-session-secret-change-in-prod-32chars}
+    volumes:
+      - ${STORIS_HOST_DATA_DIR:-./dev-storage}:/data
+      - ${STORIS_HOST_META_DIR:-./dev-meta}:/meta
