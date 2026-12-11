@@ -90,5 +90,11 @@ describe("file service and trash lifecycle", () => {
     expect(listed.map((e) => e.name)).toEqual(["Safe"]);
     const searched = await searchEntries(dataDir, "keep");
     expect(searched.map((e) => e.name)).toEqual(["keep.txt"]);
+
+    // Moving a folder into its own subfolder must be rejected
+    await createFolder(dataDir, "Safe", "Sub");
+    await expect(
+      renameOrMoveEntry(dataDir, "Safe", "Safe/Sub/Safe")
+    ).rejects.toThrow();
   });
 });

@@ -40,6 +40,8 @@ export async function initUpload(
     throw new ConflictError(`File '${fileName}' sudah ada`);
   }
 
+  await cleanupExpiredUploads(dataDir, db).catch(() => 0);
+
   const uploadId = crypto.randomUUID();
   const chunkDir = path.join(dataDir, ".storis-tmp", uploadId);
   await fs.promises.mkdir(chunkDir, { recursive: true });
@@ -208,4 +210,25 @@ export async function abortUpload(
   const chunkDir = path.join(dataDir, ".storis-tmp", uploadId);
   await fs.promises.rm(chunkDir, { recursive: true, force: true });
   db.prepare(`DELETE FROM upload_sessions WHERE id = ?`).run(uploadId);
+}
+
+export async function cleanupExpiredUploads(
+  dataDir: string,
+  db: Database.Database,
+  maxAgeMs = 24 * 60 * 60 * 1000
+): Promise<number> {
+  const cutoff = Date.now() - maxAgeMs;
+  const rows = db
+    .prepare(`SELECT id FROM upload_sessions WHERE created_at < ?`)
+    .all(cutoff) as Array<{ id: string }>;
+
+  let cleaned = 0;
+  for (const row of rows) {
+    if (!UUID_RE.test(row.id)) continue;
+    const chunkDir = path.join(dataDir, ".storis-tmp", row.id);
+    await fs.promises.rm(chunkDir, { recursive: true, force: true });
+    db.prepare(`DELETE FROM upload_sessions WHERE id = ?`).run(row.id);
+    cleaned++;
+  }
+  return cleaned;
 }

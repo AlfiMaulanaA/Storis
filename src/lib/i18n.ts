@@ -74,6 +74,14 @@ export interface Messages {
   destFolderLabel: string;
   destFolderPlaceholder: string;
   moveBtn: string;
+  moveHereBtn: string;
+  upFolder: string;
+  noSubfolders: string;
+  selectAll: string;
+  replaceTitle: string;
+  replaceMsg: (name: string) => string;
+  replaceBtn: string;
+  skipBtn: string;
   deletePermanentTitle: string;
   deletePermanentMsg: string;
   emptyTrashTitle: string;
@@ -181,6 +189,15 @@ export const DICT: Record<Locale, Messages> = {
     destFolderLabel: "Destination folder",
     destFolderPlaceholder: "e.g. Documents/2026",
     moveBtn: "Move",
+    moveHereBtn: "Move here",
+    upFolder: "Up",
+    noSubfolders: "No subfolders here",
+    selectAll: "Select all",
+    replaceTitle: "File already exists",
+    replaceMsg: (name) =>
+      `"${name}" already exists in this folder. Do you want to replace it?`,
+    replaceBtn: "Replace",
+    skipBtn: "Skip",
     deletePermanentTitle: "Delete forever?",
     deletePermanentMsg:
       "This item will be permanently deleted from disk and cannot be recovered.",
@@ -289,6 +306,15 @@ export const DICT: Record<Locale, Messages> = {
     destFolderLabel: "Folder tujuan",
     destFolderPlaceholder: "Contoh: Dokumen/2026",
     moveBtn: "Pindahkan",
+    moveHereBtn: "Pindahkan ke sini",
+    upFolder: "Naik",
+    noSubfolders: "Tidak ada subfolder di sini",
+    selectAll: "Pilih semua",
+    replaceTitle: "File sudah ada",
+    replaceMsg: (name) =>
+      `"${name}" sudah ada di folder ini. Ingin menimpanya?`,
+    replaceBtn: "Timpa",
+    skipBtn: "Lewati",
     deletePermanentTitle: "Hapus permanen?",
     deletePermanentMsg:
       "Item ini akan dihapus permanen dari disk dan tidak bisa dipulihkan lagi.",

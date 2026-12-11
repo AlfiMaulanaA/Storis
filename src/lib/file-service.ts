@@ -55,6 +55,20 @@ const MIME_MAP: Record<string, string> = {
   ".md": "text/markdown; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".csv": "text/csv; charset=utf-8",
+  ".ts": "text/plain; charset=utf-8",
+  ".tsx": "text/plain; charset=utf-8",
+  ".js": "text/plain; charset=utf-8",
+  ".jsx": "text/plain; charset=utf-8",
+  ".py": "text/plain; charset=utf-8",
+  ".yml": "text/plain; charset=utf-8",
+  ".yaml": "text/plain; charset=utf-8",
+  ".log": "text/plain; charset=utf-8",
+  ".sh": "text/plain; charset=utf-8",
+  ".css": "text/plain; charset=utf-8",
+  ".html": "text/plain; charset=utf-8",
+  ".xml": "text/plain; charset=utf-8",
+  ".sql": "text/plain; charset=utf-8",
+  ".toml": "text/plain; charset=utf-8",
   ".zip": "application/zip",
 };
 
@@ -156,7 +170,14 @@ export async function renameOrMoveEntry(
 ): Promise<FileEntry> {
   const absSrc = resolveSafePath(dataDir, sourceRel);
   const absDst = resolveSafePath(dataDir, targetRel);
+  const rootAbs = path.resolve(dataDir);
 
+  if (absSrc === rootAbs || absDst === rootAbs) {
+    throw new Error("Tidak dapat memindahkan direktori root");
+  }
+  if (absDst.startsWith(absSrc + path.sep)) {
+    throw new Error("Tidak dapat memindahkan folder ke dalam dirinya sendiri");
+  }
   if (!fs.existsSync(absSrc)) {
     throw new NotFoundError("File atau folder asal tidak ditemukan");
   }

@@ -24,14 +24,15 @@ export function parseRangeHeader(
     end = fileSize - 1;
   } else {
     start = Number(startStr);
-    end = endStr ? Number(endStr) : fileSize - 1;
+    end = endStr ? Math.min(fileSize - 1, Number(endStr)) : fileSize - 1;
   }
 
   if (
+    fileSize === 0 ||
     !Number.isFinite(start) ||
     !Number.isFinite(end) ||
     start < 0 ||
-    end >= fileSize ||
+    start >= fileSize ||
     start > end
   ) {
     return "invalid";
@@ -58,6 +59,10 @@ export async function serveFileResponse(
     "X-Content-Type-Options": "nosniff",
   });
 
+  if (mimeType === "image/svg+xml" && !download) {
+    headers.set("Content-Security-Policy", "sandbox");
+  }
+
   if (download) {
     headers.set(
       "Content-Disposition",
@@ -66,6 +71,14 @@ export async function serveFileResponse(
   }
 
   if (stat.size === 0) {
+    if (rangeHeader) {
+      return new Response(null, {
+        status: 416,
+        headers: {
+          "Content-Range": "bytes */0",
+        },
+      });
+    }
     headers.set("Content-Length", "0");
     return new Response(null, { status: 200, headers });
   }

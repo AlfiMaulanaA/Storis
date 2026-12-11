@@ -195,6 +195,7 @@ export function FileWorkspace({
   isSearchMode,
   onNavigate,
   onToggleSelect,
+  onToggleSelectAll,
   onClearSelection,
   onOpenEntry,
   onDownloadEntry,
@@ -216,6 +217,7 @@ export function FileWorkspace({
   isSearchMode: boolean;
   onNavigate: (path: string) => void;
   onToggleSelect: (path: string) => void;
+  onToggleSelectAll: () => void;
   onClearSelection: () => void;
   onOpenEntry: (entry: FileEntry) => void;
   onDownloadEntry: (entry: FileEntry) => void;
@@ -496,7 +498,15 @@ export function FileWorkspace({
             <thead className="border-b border-[#E5E9F0] text-xs text-[#444746]">
               <tr>
                 <th className="py-2.5 px-3 w-10">
-                  <span className="sr-only">Select</span>
+                  <input
+                    type="checkbox"
+                    checked={
+                      entries.length > 0 && selectedPaths.size === entries.length
+                    }
+                    onChange={onToggleSelectAll}
+                    aria-label={t.selectAll}
+                    className="w-4 h-4 accent-[#0B57D0] cursor-pointer"
+                  />
                 </th>
                 <th className="py-2.5 px-3 font-medium">{t.nameCol}</th>
                 <th className="py-2.5 px-3 font-medium">{t.sizeCol}</th>

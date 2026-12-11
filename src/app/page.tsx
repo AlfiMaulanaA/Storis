@@ -14,6 +14,7 @@ import {
 } from "@/components/UploadProgress";
 import { PreviewModal } from "@/components/PreviewModal";
 import { FormDialog, ConfirmDialog } from "@/components/DialogModal";
+import { MoveDialog } from "@/components/MoveDialog";
 import { SettingsModal } from "@/components/SettingsModal";
 import { DICT, type Locale } from "@/lib/i18n";
 
@@ -43,8 +44,9 @@ export default function HomePage() {
     title: string;
     message: string;
     confirmLabel: string;
+    cancelLabel?: string;
     destructive?: boolean;
-    onConfirm: () => Promise<void>;
+    onConfirm: () => void | Promise<void>;
   } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -162,7 +164,7 @@ export default function HomePage() {
     await refreshCurrentView();
   }
 
-  async function uploadSingleFile(file: File) {
+  async function uploadSingleFile(file: File, overwrite = false) {
     const taskId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     setUploadTasks((prev) => [
       ...prev,
@@ -177,14 +179,26 @@ export default function HomePage() {
           targetDir: currentPath,
           fileName: file.name,
           totalSize: file.size,
+          overwrite,
         }),
       });
+      if (initRes.status === 409 && !overwrite) {
+        setUploadTasks((prev) => prev.filter((tItem) => tItem.id !== taskId));
+        setConfirmState({
+          title: t.replaceTitle,
+          message: t.replaceMsg(file.name),
+          confirmLabel: t.replaceBtn,
+          cancelLabel: t.skipBtn,
+          onConfirm: () => uploadSingleFile(file, true),
+        });
+        return;
+      }
       const initData = (await initRes.json().catch(() => ({}))) as {
         uploadId?: string;
         error?: string;
       };
       if (!initRes.ok || !initData.uploadId) {
-        throw new Error(initData.error || "Gagal memulai upload");
+        throw new Error(initData.error || "Failed to initialize upload");
       }
 
       const uploadId = initData.uploadId;
@@ -486,6 +500,13 @@ export default function HomePage() {
                     return next;
                   });
                 }}
+                onToggleSelectAll={() => {
+                  setSelectedPaths((prev) =>
+                    prev.size === entries.length
+                      ? new Set()
+                      : new Set(entries.map((e) => e.path))
+                  );
+                }}
                 onClearSelection={() => setSelectedPaths(new Set())}
                 onOpenEntry={(entry) => {
                   if (entry.isDir) {
@@ -587,20 +608,15 @@ export default function HomePage() {
         onClose={() => setRenameTarget(null)}
       />
 
-      <FormDialog
+      <MoveDialog
         open={moveTargets !== null}
-        title={t.moveTitle(moveTargets?.length ?? 0)}
-        description={t.moveDesc}
-        label={t.destFolderLabel}
-        placeholder={t.destFolderPlaceholder}
-        initialValue={currentPath}
-        submitLabel={t.moveBtn}
-        cancelLabel={t.cancel}
-        allowEmpty
-        onSubmit={(dest) => {
+        itemCount={moveTargets?.length ?? 0}
+        initialDir={currentPath}
+        onMove={(dest) => {
           if (moveTargets) return submitMovePaths(moveTargets, dest);
         }}
         onClose={() => setMoveTargets(null)}
+        t={t}
       />
 
       <ConfirmDialog
@@ -608,7 +624,7 @@ export default function HomePage() {
         title={confirmState?.title || ""}
         message={confirmState?.message || ""}
         confirmLabel={confirmState?.confirmLabel}
-        cancelLabel={t.cancel}
+        cancelLabel={confirmState?.cancelLabel || t.cancel}
         destructive={confirmState?.destructive}
         onConfirm={() => {
           if (confirmState) return confirmState.onConfirm();

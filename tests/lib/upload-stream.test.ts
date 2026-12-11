@@ -121,5 +121,41 @@ describe("chunked upload and HTTP 206 streaming", () => {
 
     const res416 = await serveFileResponse(samplePath, "bytes=50-60");
     expect(res416.status).toBe(416);
+
+    // Clamped end >= fileSize returns 206
+    const resClamped = await serveFileResponse(samplePath, "bytes=5-999");
+    expect(resClamped.status).toBe(206);
+    expect(await resClamped.text()).toBe("56789");
+
+    // 0-byte file with Range header returns 416
+    const emptyPath = path.join(dataDir, "empty.txt");
+    fs.writeFileSync(emptyPath, "");
+    const resEmpty = await serveFileResponse(emptyPath, "bytes=0-1");
+    expect(resEmpty.status).toBe(416);
+
+    // SVG inline response includes sandbox CSP
+    const svgPath = path.join(dataDir, "icon.svg");
+    fs.writeFileSync(svgPath, "<svg></svg>");
+    const resSvg = await serveFileResponse(svgPath, null);
+    expect(resSvg.headers.get("Content-Security-Policy")).toContain("sandbox");
+  });
+
+  it("cleans up expired upload sessions in .storis-tmp", async () => {
+    const db = getDb(metaDir);
+    const { cleanupExpiredUploads } = await import("@/lib/upload-service");
+    const { uploadId } = await initUpload(dataDir, db, {
+      targetDir: "",
+      fileName: "stale.bin",
+      totalSize: 100,
+    });
+    // Backdate session created_at by 48 hours
+    db.prepare(`UPDATE upload_sessions SET created_at = ? WHERE id = ?`).run(
+      Date.now() - 48 * 60 * 60 * 1000,
+      uploadId
+    );
+
+    const cleaned = await cleanupExpiredUploads(dataDir, db, 24 * 60 * 60 * 1000);
+    expect(cleaned).toBe(1);
+    expect(fs.existsSync(path.join(dataDir, ".storis-tmp", uploadId))).toBe(false);
   });
 });
