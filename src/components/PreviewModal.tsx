@@ -4,22 +4,29 @@ import { useEffect, useState } from "react";
 import type { FileEntry } from "@/lib/file-service";
 import type { Messages } from "@/lib/i18n";
 import { formatBytes } from "@/lib/format";
+import { RichTextPreview } from "@/components/RichPreview";
 
 export function PreviewModal({
   entry,
+  galleryEntries,
   hasPrev,
   hasNext,
   onPrev,
   onNext,
+  onSelectEntry,
+  onOpenVersions,
   onClose,
   onSaved,
   t,
 }: {
   entry: FileEntry | null;
+  galleryEntries?: FileEntry[];
   hasPrev?: boolean;
   hasNext?: boolean;
   onPrev?: () => void;
   onNext?: () => void;
+  onSelectEntry?: (entry: FileEntry) => void;
+  onOpenVersions?: (entry: FileEntry) => void;
   onClose: () => void;
   onSaved?: () => Promise<void> | void;
   t: Messages;
@@ -29,6 +36,9 @@ export function PreviewModal({
   const [textLoadError, setTextLoadError] = useState("");
   const [isTruncated, setIsTruncated] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [rawMode, setRawMode] = useState(false);
+  const [imgZoomed, setImgZoomed] = useState(false);
+  const [imgDims, setImgDims] = useState<{ w: number; h: number } | null>(null);
   const [draftText, setDraftText] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState("");
@@ -39,6 +49,9 @@ export function PreviewModal({
     setTextLoadError("");
     setIsTruncated(false);
     setEditing(false);
+    setRawMode(false);
+    setImgZoomed(false);
+    setImgDims(null);
     setSaveMsg("");
     if (!entry) return;
 
@@ -116,10 +129,38 @@ export function PreviewModal({
             </h2>
             <p className="text-xs text-[#5F6368] dark:text-[#94A3B8] tabular-nums">
               {formatBytes(entry.size)}
+              {imgDims ? ` · ${imgDims.w}×${imgDims.h}` : ""}
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+            {mime.startsWith("image/") ? (
+              <button
+                type="button"
+                onClick={() => setImgZoomed((z) => !z)}
+                className="min-h-[36px] px-3 rounded-full border border-[#E5E9F0] dark:border-[#334155] text-xs font-medium text-[#444746] dark:text-[#CBD5E1] hover:bg-[#F0F4F9] dark:hover:bg-[#1E293B] cursor-pointer"
+              >
+                {imgZoomed ? "Fit" : "100%"}
+              </button>
+            ) : null}
+            {isTextEditable && textContent !== null && !editing ? (
+              <button
+                type="button"
+                onClick={() => setRawMode((r) => !r)}
+                className="min-h-[36px] px-3 rounded-full border border-[#E5E9F0] dark:border-[#334155] text-xs font-medium text-[#444746] dark:text-[#CBD5E1] hover:bg-[#F0F4F9] dark:hover:bg-[#1E293B] cursor-pointer"
+              >
+                {rawMode ? "Rich" : "Raw"}
+              </button>
+            ) : null}
+            {onOpenVersions ? (
+              <button
+                type="button"
+                onClick={() => onOpenVersions(entry)}
+                className="min-h-[36px] px-3 rounded-full border border-[#E5E9F0] dark:border-[#334155] text-xs font-medium text-[#444746] dark:text-[#CBD5E1] hover:bg-[#F0F4F9] dark:hover:bg-[#1E293B] cursor-pointer"
+              >
+                Versions
+              </button>
+            ) : null}
             {hasPrev ? (
               <button
                 type="button"
@@ -188,14 +229,25 @@ export function PreviewModal({
           </div>
         </div>
 
-        <div className="flex-1 overflow-auto bg-[#F7F9FC] dark:bg-[#0B1120] p-4 flex items-center justify-center min-h-[300px]">
+        <div className="flex-1 overflow-auto bg-[#F7F9FC] dark:bg-[#0B1120] p-4 flex flex-col items-center justify-center min-h-[300px]">
           {mime.startsWith("image/") ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={contentUrl}
               alt={entry.name}
               loading="lazy"
-              className="max-w-full max-h-[70vh] object-contain rounded-lg"
+              onLoad={(e) => {
+                const img = e.currentTarget;
+                if (img.naturalWidth && img.naturalHeight) {
+                  setImgDims({ w: img.naturalWidth, h: img.naturalHeight });
+                }
+              }}
+              onClick={() => setImgZoomed((z) => !z)}
+              className={
+                imgZoomed
+                  ? "max-w-none cursor-zoom-out rounded-lg"
+                  : "max-w-full max-h-[65vh] object-contain rounded-lg cursor-zoom-in"
+              }
             />
           ) : mime.startsWith("video/") ? (
             videoError ? (
@@ -238,10 +290,12 @@ export function PreviewModal({
                 onChange={(e) => setDraftText(e.target.value)}
                 className="w-full h-[70vh] p-4 bg-white dark:bg-[#111827] border border-[#0B57D0] dark:border-[#3B82F6] rounded-xl text-xs text-[#1F1F1F] dark:text-[#F1F5F9] font-mono focus:outline-none resize-none"
               />
-            ) : (
+            ) : rawMode ? (
               <pre className="w-full h-full max-h-[70vh] overflow-auto p-4 bg-white dark:bg-[#111827] border border-[#E5E9F0] dark:border-[#1E293B] rounded-xl text-xs text-[#1F1F1F] dark:text-[#F1F5F9] font-mono whitespace-pre-wrap">
                 {textContent}
               </pre>
+            ) : (
+              <RichTextPreview fileName={entry.name} text={textContent} />
             )
           ) : (
             <div className="text-center">
@@ -255,6 +309,32 @@ export function PreviewModal({
             </div>
           )}
         </div>
+        {mime.startsWith("image/") &&
+        galleryEntries &&
+        galleryEntries.length > 1 &&
+        onSelectEntry ? (
+          <div className="px-4 py-2.5 border-t border-[#E5E9F0] dark:border-[#1E293B] bg-white dark:bg-[#111827] flex items-center gap-2 overflow-x-auto">
+            {galleryEntries.map((g) => (
+              <button
+                key={g.path}
+                type="button"
+                onClick={() => onSelectEntry(g)}
+                className={`w-12 h-12 rounded-lg overflow-hidden shrink-0 border-2 cursor-pointer ${
+                  g.path === entry.path
+                    ? "border-[#0B57D0] dark:border-[#60A5FA]"
+                    : "border-transparent opacity-60 hover:opacity-100"
+                }`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/api/files/content?path=${encodeURIComponent(g.path)}`}
+                  alt={g.name}
+                  className="w-full h-full object-cover"
+                />
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
     </div>
   );

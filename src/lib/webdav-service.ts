@@ -16,6 +16,7 @@ import {
   moveToTrash,
   renameOrMoveEntry,
 } from "@/lib/file-service";
+import { snapshotFileVersion } from "@/lib/version-service";
 
 function escapeXml(str: string): string {
   return str
@@ -238,6 +239,15 @@ ${responses.join("\n")}
         await fs.promises.writeFile(tmpFile, Buffer.alloc(0));
       }
 
+      if (existed) {
+        await snapshotFileVersion(
+          path.dirname(db.name),
+          db,
+          relPath,
+          absTarget,
+          "webdav"
+        );
+      }
       await fs.promises.mkdir(path.dirname(absTarget), { recursive: true });
       await fs.promises.rename(tmpFile, absTarget);
       return new Response(null, { status: existed ? 204 : 201 });

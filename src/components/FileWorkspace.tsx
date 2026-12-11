@@ -78,6 +78,8 @@ function ItemMenu({
   onToggleStar,
   onShowDetails,
   onShare,
+  onManageTags,
+  onViewVersions,
   onDuplicate,
   onRename,
   onMove,
@@ -94,6 +96,8 @@ function ItemMenu({
   onToggleStar: () => void;
   onShowDetails: () => void;
   onShare: () => void;
+  onManageTags: () => void;
+  onViewVersions: () => void;
   onDuplicate: () => void;
   onRename: () => void;
   onMove: () => void;
@@ -198,6 +202,28 @@ function ItemMenu({
             type="button"
             onClick={() => {
               onClose();
+              onManageTags();
+            }}
+            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#F0F4F9] dark:hover:bg-[#334155] cursor-pointer"
+          >
+            Tags
+          </button>
+          {!entry.isDir ? (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onViewVersions();
+              }}
+              className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#F0F4F9] dark:hover:bg-[#334155] cursor-pointer"
+            >
+              Version history
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
               onDuplicate();
             }}
             className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#F0F4F9] dark:hover:bg-[#334155] cursor-pointer"
@@ -246,6 +272,7 @@ export function FileWorkspace({
   currentPath,
   entries,
   starredPaths,
+  tagsByPath,
   loading,
   viewMode,
   selectedPaths,
@@ -261,6 +288,7 @@ export function FileWorkspace({
   onDateToChange,
   onSortChange,
   onResetFilters,
+  onSaveSmartFilter,
   onNavigate,
   onToggleSelect,
   onToggleSelectAll,
@@ -270,6 +298,8 @@ export function FileWorkspace({
   onToggleStar,
   onShowDetails,
   onShareEntry,
+  onManageTags,
+  onViewVersions,
   onDuplicateEntry,
   onRenameEntry,
   onMoveEntry,
@@ -287,6 +317,7 @@ export function FileWorkspace({
   currentPath: string;
   entries: FileEntry[];
   starredPaths: Set<string>;
+  tagsByPath: Record<string, string[]>;
   loading: boolean;
   viewMode: "grid" | "list";
   selectedPaths: Set<string>;
@@ -302,6 +333,7 @@ export function FileWorkspace({
   onDateToChange: (v: string) => void;
   onSortChange: (v: SortOption) => void;
   onResetFilters: () => void;
+  onSaveSmartFilter: () => void;
   onNavigate: (path: string) => void;
   onToggleSelect: (path: string) => void;
   onToggleSelectAll: () => void;
@@ -311,6 +343,8 @@ export function FileWorkspace({
   onToggleStar: (entry: FileEntry) => void;
   onShowDetails: (entry: FileEntry) => void;
   onShareEntry: (entry: FileEntry) => void;
+  onManageTags: (entry: FileEntry) => void;
+  onViewVersions: (entry: FileEntry) => void;
   onDuplicateEntry: (entry: FileEntry) => void;
   onRenameEntry: (entry: FileEntry) => void;
   onMoveEntry: (entry: FileEntry) => void;
@@ -503,14 +537,25 @@ export function FileWorkspace({
           </svg>
         </div>
 
-        {hasActiveFilters ? (
-          <button
-            type="button"
-            onClick={onResetFilters}
-            className="h-9 px-3 rounded-lg text-xs font-medium text-[#0B57D0] dark:text-[#60A5FA] hover:bg-[#E8F0FE] dark:hover:bg-[#1E3A8A]/40 cursor-pointer"
-          >
-            {t.resetFilters}
-          </button>
+        {hasActiveFilters || isSearchMode ? (
+          <>
+            <button
+              type="button"
+              onClick={onSaveSmartFilter}
+              className="h-9 px-3 rounded-lg border border-[#C4C7C5] dark:border-[#334155] text-xs font-medium text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#F0F4F9] dark:hover:bg-[#1E293B] cursor-pointer"
+            >
+              Save Smart Filter
+            </button>
+            {hasActiveFilters ? (
+              <button
+                type="button"
+                onClick={onResetFilters}
+                className="h-9 px-3 rounded-lg text-xs font-medium text-[#0B57D0] dark:text-[#60A5FA] hover:bg-[#E8F0FE] dark:hover:bg-[#1E3A8A]/40 cursor-pointer"
+              >
+                {t.resetFilters}
+              </button>
+            ) : null}
+          </>
         ) : null}
 
         <button
@@ -642,6 +687,8 @@ export function FileWorkspace({
                         onToggleStar={() => onToggleStar(folder)}
                         onShowDetails={() => onShowDetails(folder)}
                         onShare={() => onShareEntry(folder)}
+                        onManageTags={() => onManageTags(folder)}
+                        onViewVersions={() => onViewVersions(folder)}
                         onDuplicate={() => onDuplicateEntry(folder)}
                         onRename={() => onRenameEntry(folder)}
                         onMove={() => onMoveEntry(folder)}
@@ -710,6 +757,8 @@ export function FileWorkspace({
                           onToggleStar={() => onToggleStar(file)}
                           onShowDetails={() => onShowDetails(file)}
                           onShare={() => onShareEntry(file)}
+                          onManageTags={() => onManageTags(file)}
+                          onViewVersions={() => onViewVersions(file)}
                           onDuplicate={() => onDuplicateEntry(file)}
                           onRename={() => onRenameEntry(file)}
                           onMove={() => onMoveEntry(file)}
@@ -740,22 +789,32 @@ export function FileWorkspace({
                         <span className="tabular-nums">
                           {formatBytes(file.size)}
                         </span>
-                        {starredPaths.has(file.path) ? (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onToggleStar(file);
-                            }}
-                            aria-label={t.removeFromStarred}
-                            title={t.removeFromStarred}
-                            className="text-[#F59E0B] hover:opacity-80 cursor-pointer"
-                          >
-                            <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
-                              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                            </svg>
-                          </button>
-                        ) : null}
+                        <div className="flex items-center gap-1 min-w-0">
+                          {(tagsByPath[file.path] || []).slice(0, 2).map((tg) => (
+                            <span
+                              key={tg}
+                              className="px-1.5 py-0.5 rounded bg-[#E8F0FE] dark:bg-[#1E3A8A]/60 text-[10px] font-medium text-[#0B57D0] dark:text-[#93C5FD] truncate max-w-[68px]"
+                            >
+                              #{tg}
+                            </span>
+                          ))}
+                          {starredPaths.has(file.path) ? (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onToggleStar(file);
+                              }}
+                              aria-label={t.removeFromStarred}
+                              title={t.removeFromStarred}
+                              className="text-[#F59E0B] hover:opacity-80 cursor-pointer"
+                            >
+                              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                              </svg>
+                            </button>
+                          ) : null}
+                        </div>
                       </div>
                     </div>
                   );
@@ -856,6 +915,8 @@ export function FileWorkspace({
                           onToggleStar={() => onToggleStar(entry)}
                           onShowDetails={() => onShowDetails(entry)}
                           onShare={() => onShareEntry(entry)}
+                          onManageTags={() => onManageTags(entry)}
+                          onViewVersions={() => onViewVersions(entry)}
                           onDuplicate={() => onDuplicateEntry(entry)}
                           onRename={() => onRenameEntry(entry)}
                           onMove={() => onMoveEntry(entry)}

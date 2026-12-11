@@ -10,6 +10,7 @@ import {
 } from "@/lib/file-service";
 import { logActivity } from "@/lib/server-status";
 import { toErrorResponse } from "@/lib/api-error";
+import { getTagsForPaths } from "@/lib/tag-service";
 
 export const runtime = "nodejs";
 
@@ -23,6 +24,7 @@ export async function GET(request: NextRequest) {
       path: relPath,
       entries,
       starredPaths: listStarredPaths(db),
+      tagsByPath: getTagsForPaths(db, entries.map((e) => e.path)),
     });
   } catch (err) {
     return toErrorResponse(err);

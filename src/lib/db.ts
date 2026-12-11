@@ -77,6 +77,52 @@ export function getDb(metaDir?: string): Database.Database {
       pin_hash TEXT,
       created_at INTEGER NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS file_versions (
+      id TEXT PRIMARY KEY,
+      file_path TEXT NOT NULL,
+      size INTEGER NOT NULL,
+      sha256 TEXT NOT NULL,
+      source TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_file_versions_path ON file_versions (file_path, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS file_tags (
+      path TEXT NOT NULL,
+      tag TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      PRIMARY KEY (path, tag)
+    );
+
+    CREATE TABLE IF NOT EXISTS smart_filters (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      query TEXT NOT NULL DEFAULT '',
+      type_filter TEXT NOT NULL DEFAULT 'all',
+      date_filter TEXT NOT NULL DEFAULT 'all',
+      tag_filter TEXT NOT NULL DEFAULT '',
+      sort_option TEXT NOT NULL DEFAULT 'name_asc',
+      created_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS upload_requests (
+      id TEXT PRIMARY KEY,
+      target_dir TEXT NOT NULL,
+      title TEXT NOT NULL,
+      expires_at INTEGER NOT NULL,
+      pin_hash TEXT,
+      upload_count INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS vault_items (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      size INTEGER NOT NULL,
+      mime_type TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
   `);
 
   dbCache.set(dbPath, db);

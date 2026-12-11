@@ -6,6 +6,7 @@ import { resolveSafePath } from "@/lib/fs-guard";
 import { assertQuotaAvailable } from "@/lib/quota";
 import { getQuotaPercent } from "@/lib/settings-service";
 import { ConflictError, NotFoundError } from "@/lib/file-service";
+import { snapshotFileVersion } from "@/lib/version-service";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -175,6 +176,16 @@ export async function finalizeUpload(
     if (totalAssembled !== row.total_size) {
       throw new Error(
         `Ukuran upload tidak lengkap (${totalAssembled} / ${row.total_size} bytes)`
+      );
+    }
+
+    if (row.overwrite && fs.existsSync(absTarget)) {
+      await snapshotFileVersion(
+        path.dirname(db.name),
+        db,
+        relPath,
+        absTarget,
+        "upload"
       );
     }
 

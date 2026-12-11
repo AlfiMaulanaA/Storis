@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FileEntry, FileTypeFilter } from "@/lib/file-service";
 import type { Messages } from "@/lib/i18n";
+import type { SmartFilter, TagSummary } from "@/lib/tag-service";
 import { StorageWidget, type QuotaInfo } from "@/components/StorageWidget";
 
 export type NavSection =
@@ -11,16 +12,25 @@ export type NavSection =
   | "recent"
   | "starred"
   | "category"
+  | "tag"
   | "trash";
 
 export function Sidebar({
   activeSection,
   activeCategory,
+  activeTag,
   currentPath,
   rootFolders,
+  tags,
+  smartFilters,
   onSelectSection,
   onSelectCategory,
+  onSelectTag,
+  onApplySmartFilter,
+  onDeleteSmartFilter,
   onSelectFolder,
+  onOpenVault,
+  onOpenDropzone,
   onOpenDuplicates,
   onOpenServerStatus,
   quota,
@@ -36,11 +46,19 @@ export function Sidebar({
 }: {
   activeSection: NavSection;
   activeCategory: FileTypeFilter;
+  activeTag: string;
   currentPath: string;
   rootFolders: FileEntry[];
+  tags: TagSummary[];
+  smartFilters: SmartFilter[];
   onSelectSection: (s: NavSection) => void;
   onSelectCategory: (cat: FileTypeFilter) => void;
+  onSelectTag: (tag: string) => void;
+  onApplySmartFilter: (filter: SmartFilter) => void;
+  onDeleteSmartFilter: (id: string) => void;
   onSelectFolder: (folderPath: string) => void;
+  onOpenVault: () => void;
+  onOpenDropzone: () => void;
   onOpenDuplicates: () => void;
   onOpenServerStatus: () => void;
   quota: QuotaInfo | null;
@@ -252,6 +270,37 @@ export function Sidebar({
             type="button"
             onClick={() => {
               onCloseDrawer();
+              onOpenVault();
+            }}
+            className={navClass(false)}
+          >
+            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+            <span>Encrypted Vault</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onCloseDrawer();
+              onOpenDropzone();
+            }}
+            className={navClass(false)}
+          >
+            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" strokeLinecap="round" />
+              <polyline points="17 8 12 3 7 8" strokeLinecap="round" />
+              <line x1="12" y1="3" x2="12" y2="15" strokeLinecap="round" />
+            </svg>
+            <span>Upload Requests</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onCloseDrawer();
               onOpenDuplicates();
             }}
             className={navClass(false)}
@@ -311,6 +360,72 @@ export function Sidebar({
             ))}
           </div>
         </div>
+
+        {smartFilters.length > 0 || tags.length > 0 ? (
+          <div className="mt-4 pt-3 border-t border-[#E5E9F0] dark:border-[#1E293B] space-y-2">
+            {smartFilters.length > 0 ? (
+              <div>
+                <p className="px-3 text-[11px] font-semibold text-[#5F6368] dark:text-[#94A3B8] mb-1">
+                  Smart Filters
+                </p>
+                <div className="space-y-0.5">
+                  {smartFilters.map((sf) => (
+                    <div key={sf.id} className="flex items-center group">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onApplySmartFilter(sf);
+                          onCloseDrawer();
+                        }}
+                        className="flex-1 min-w-0 min-h-[34px] px-3 rounded-full text-left text-xs text-[#444746] dark:text-[#CBD5E1] hover:bg-[#E1E5EA]/70 dark:hover:bg-[#1E293B] truncate cursor-pointer"
+                      >
+                        ⚡ {sf.name}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteSmartFilter(sf.id)}
+                        aria-label={`Delete ${sf.name}`}
+                        className="opacity-0 group-hover:opacity-100 px-2 text-xs text-[#747775] hover:text-[#B3261E] cursor-pointer"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {tags.length > 0 ? (
+              <div>
+                <p className="px-3 text-[11px] font-semibold text-[#5F6368] dark:text-[#94A3B8] mb-1.5">
+                  Tags
+                </p>
+                <div className="px-3 flex flex-wrap gap-1.5">
+                  {tags.map((tg) => {
+                    const active = activeSection === "tag" && activeTag === tg.tag;
+                    return (
+                      <button
+                        key={tg.tag}
+                        type="button"
+                        onClick={() => {
+                          onSelectTag(tg.tag);
+                          onCloseDrawer();
+                        }}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-medium cursor-pointer transition-colors ${
+                          active
+                            ? "bg-[#0B57D0] text-white"
+                            : "bg-[#E9EEF6] dark:bg-[#1E293B] text-[#444746] dark:text-[#CBD5E1] hover:bg-[#D2E3FC] dark:hover:bg-[#334155]"
+                        }`}
+                      >
+                        #{tg.tag} ({tg.count})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
 
         <div className="mt-4 pt-3 border-t border-[#E5E9F0] dark:border-[#1E293B]">
           <button

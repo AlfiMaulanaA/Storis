@@ -12,6 +12,8 @@ export async function middleware(request: NextRequest) {
     pathname === "/favicon.ico" ||
     pathname.startsWith("/share/") ||
     (pathname.startsWith("/api/share/") && pathname !== "/api/share") ||
+    pathname.startsWith("/drop/") ||
+    (pathname.startsWith("/api/drop/") && pathname !== "/api/drop") ||
     pathname === "/api/webdav" ||
     pathname.startsWith("/api/webdav/")
   ) {

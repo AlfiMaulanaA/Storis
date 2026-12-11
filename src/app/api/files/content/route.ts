@@ -7,6 +7,7 @@ import { resolveSafePath } from "@/lib/fs-guard";
 import { getQuotaPercent } from "@/lib/settings-service";
 import { serveFileResponse } from "@/lib/stream-service";
 import { toErrorResponse } from "@/lib/api-error";
+import { snapshotFileVersion } from "@/lib/version-service";
 
 export const runtime = "nodejs";
 
@@ -45,6 +46,14 @@ export async function PUT(request: NextRequest) {
         { error: "Content must be a string" },
         { status: 400 }
       );
+    }
+    if (!body.createOnly && body.path) {
+      try {
+        const absExisting = resolveSafePath(cfg.dataDir, body.path);
+        await snapshotFileVersion(cfg.metaDir, db, body.path, absExisting, "edit");
+      } catch {
+        // Let saveTextFile handle invalid paths
+      }
     }
     const entry = await saveTextFile(
       cfg.dataDir,

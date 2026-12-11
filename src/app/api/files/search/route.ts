@@ -9,6 +9,7 @@ import {
   type SortOption,
 } from "@/lib/file-service";
 import { toErrorResponse } from "@/lib/api-error";
+import { getTagsForPaths, listPathsByTag } from "@/lib/tag-service";
 
 export const runtime = "nodejs";
 
@@ -24,6 +25,7 @@ export async function GET(request: NextRequest) {
     const dateFromRaw = sp.get("dateFrom");
     const dateToRaw = sp.get("dateTo");
     const limitRaw = sp.get("limit");
+    const tag = sp.get("tag") || "";
 
     const dateFrom = dateFromRaw ? new Date(dateFromRaw).getTime() : undefined;
     const dateTo = dateToRaw
@@ -31,7 +33,7 @@ export async function GET(request: NextRequest) {
       : undefined;
     const limit = limitRaw ? Number(limitRaw) : 300;
 
-    const entries = await searchEntriesFiltered(cfg.dataDir, {
+    let entries = await searchEntriesFiltered(cfg.dataDir, {
       query: q,
       type,
       dateRange,
@@ -41,10 +43,16 @@ export async function GET(request: NextRequest) {
       limit: Number.isFinite(limit) && limit > 0 ? limit : 300,
     });
 
+    if (tag) {
+      const taggedSet = new Set(listPathsByTag(db, tag));
+      entries = entries.filter((e) => taggedSet.has(e.path));
+    }
+
     return NextResponse.json({
       query: q,
       entries,
       starredPaths: listStarredPaths(db),
+      tagsByPath: getTagsForPaths(db, entries.map((e) => e.path)),
     });
   } catch (err) {
     return toErrorResponse(err);

@@ -29,6 +29,12 @@ import { SettingsModal } from "@/components/SettingsModal";
 import { DuplicatesModal } from "@/components/DuplicatesModal";
 import { ServerStatusModal } from "@/components/ServerStatusModal";
 import { ShareDialog } from "@/components/ShareDialog";
+import { CommandPalette } from "@/components/CommandPalette";
+import { VaultModal } from "@/components/VaultModal";
+import { DropzoneModal } from "@/components/DropzoneModal";
+import { VersionHistoryModal } from "@/components/VersionHistoryModal";
+import { TagsModal } from "@/components/TagsModal";
+import type { SmartFilter, TagSummary } from "@/lib/tag-service";
 import { DICT, type Locale } from "@/lib/i18n";
 import { formatBytes, formatDate } from "@/lib/format";
 
@@ -38,10 +44,14 @@ export default function HomePage() {
   const router = useRouter();
   const [section, setSection] = useState<NavSection>("drive");
   const [activeCategory, setActiveCategory] = useState<FileTypeFilter>("image");
+  const [activeTag, setActiveTag] = useState("");
   const [currentPath, setCurrentPath] = useState("");
   const [entries, setEntries] = useState<FileEntry[]>([]);
   const [rootFolders, setRootFolders] = useState<FileEntry[]>([]);
   const [starredPaths, setStarredPaths] = useState<Set<string>>(new Set());
+  const [tagsByPath, setTagsByPath] = useState<Record<string, string[]>>({});
+  const [allTags, setAllTags] = useState<TagSummary[]>([]);
+  const [smartFilters, setSmartFilters] = useState<SmartFilter[]>([]);
   const [trashItems, setTrashItems] = useState<TrashEntry[]>([]);
   const [quota, setQuota] = useState<QuotaInfo | null>(null);
   const [loading, setLoading] = useState(true);
@@ -67,6 +77,12 @@ export default function HomePage() {
   const [renameTarget, setRenameTarget] = useState<FileEntry | null>(null);
   const [detailsTarget, setDetailsTarget] = useState<FileEntry | null>(null);
   const [shareTarget, setShareTarget] = useState<FileEntry | null>(null);
+  const [tagsTarget, setTagsTarget] = useState<FileEntry | null>(null);
+  const [versionsTargetPath, setVersionsTargetPath] = useState<string | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [vaultOpen, setVaultOpen] = useState(false);
+  const [dropzoneOpen, setDropzoneOpen] = useState(false);
+  const [saveFilterOpen, setSaveFilterOpen] = useState(false);
   const [moveTargets, setMoveTargets] = useState<string[] | null>(null);
   const [confirmState, setConfirmState] = useState<{
     title: string;
@@ -100,6 +116,21 @@ export default function HomePage() {
     }
   }, []);
 
+  const loadTagsAndFilters = useCallback(async () => {
+    const [tRes, sfRes] = await Promise.all([
+      fetch("/api/tags"),
+      fetch("/api/smart-filters"),
+    ]);
+    if (tRes.ok) {
+      const td = (await tRes.json()) as { tags?: TagSummary[] };
+      setAllTags(td.tags || []);
+    }
+    if (sfRes.ok) {
+      const sfd = (await sfRes.json()) as { filters?: SmartFilter[] };
+      setSmartFilters(sfd.filters || []);
+    }
+  }, []);
+
   const loadDirectory = useCallback(async (dirPath: string) => {
     setLoading(true);
     setBannerError("");
@@ -114,6 +145,7 @@ export default function HomePage() {
       const data = (await res.json()) as {
         entries?: FileEntry[];
         starredPaths?: string[];
+        tagsByPath?: Record<string, string[]>;
         error?: string;
       };
       if (!res.ok) {
@@ -122,10 +154,29 @@ export default function HomePage() {
       }
       setEntries(data.entries || []);
       if (data.starredPaths) setStarredPaths(new Set(data.starredPaths));
+      setTagsByPath(data.tagsByPath || {});
     } finally {
       setLoading(false);
     }
   }, [router]);
+
+  const loadTagEntries = useCallback(async (tag: string) => {
+    setLoading(true);
+    setBannerError("");
+    try {
+      const res = await fetch(`/api/tags?tag=${encodeURIComponent(tag)}`);
+      if (res.ok) {
+        const data = (await res.json()) as {
+          entries?: FileEntry[];
+          tags?: TagSummary[];
+        };
+        setEntries(data.entries || []);
+        if (data.tags) setAllTags(data.tags);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   const loadFilteredSearch = useCallback(
     async (opts: {
@@ -153,9 +204,11 @@ export default function HomePage() {
           const data = (await res.json()) as {
             entries?: FileEntry[];
             starredPaths?: string[];
+            tagsByPath?: Record<string, string[]>;
           };
           setEntries(data.entries || []);
           if (data.starredPaths) setStarredPaths(new Set(data.starredPaths));
+          if (data.tagsByPath) setTagsByPath(data.tagsByPath);
         }
       } finally {
         setLoading(false);
@@ -223,10 +276,16 @@ export default function HomePage() {
   useEffect(() => {
     void loadQuota();
     void loadRootFolders();
-  }, [loadQuota, loadRootFolders]);
+    void loadTagsAndFilters();
+  }, [loadQuota, loadRootFolders, loadTagsAndFilters]);
 
   useEffect(() => {
     function handleShortcut(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+        return;
+      }
       const target = e.target as HTMLElement | null;
       const isInput =
         target?.tagName === "INPUT" ||
@@ -271,6 +330,10 @@ export default function HomePage() {
     }
     if (section === "starred") {
       void loadStarred();
+      return;
+    }
+    if (section === "tag" && activeTag) {
+      void loadTagEntries(activeTag);
       return;
     }
     if (section === "recent") {
@@ -727,10 +790,14 @@ export default function HomePage() {
         <Sidebar
           activeSection={section}
           activeCategory={activeCategory}
+          activeTag={activeTag}
           currentPath={currentPath}
           rootFolders={rootFolders}
+          tags={allTags}
+          smartFilters={smartFilters}
           onSelectSection={(s) => {
             setSearchQuery("");
+            setActiveTag("");
             setTypeFilter("all");
             setDateFilter("all");
             setSortOption(s === "recent" ? "newest" : "name_asc");
@@ -739,17 +806,43 @@ export default function HomePage() {
           }}
           onSelectCategory={(cat) => {
             setSearchQuery("");
+            setActiveTag("");
             setActiveCategory(cat);
             setTypeFilter(cat);
             setSection("category");
           }}
+          onSelectTag={(tag) => {
+            setSearchQuery("");
+            setActiveTag(tag);
+            setSection("tag");
+          }}
+          onApplySmartFilter={(sf) => {
+            setSearchQuery(sf.query);
+            setTypeFilter((sf.typeFilter as FileTypeFilter) || "all");
+            setDateFilter((sf.dateFilter as DateRangeFilter) || "all");
+            setSortOption((sf.sortOption as SortOption) || "name_asc");
+            if (sf.tagFilter) {
+              setActiveTag(sf.tagFilter);
+              setSection("tag");
+            } else {
+              setSection("all");
+            }
+          }}
+          onDeleteSmartFilter={(id) => {
+            void fetch(`/api/smart-filters?id=${encodeURIComponent(id)}`, {
+              method: "DELETE",
+            }).then(() => loadTagsAndFilters());
+          }}
           onSelectFolder={(folderPath) => {
             setSearchQuery("");
+            setActiveTag("");
             setTypeFilter("all");
             setDateFilter("all");
             setSection("drive");
             setCurrentPath(folderPath);
           }}
+          onOpenVault={() => setVaultOpen(true)}
+          onOpenDropzone={() => setDropzoneOpen(true)}
           onOpenDuplicates={() => setDuplicatesOpen(true)}
           onOpenServerStatus={() => setServerStatusOpen(true)}
           quota={quota}
@@ -816,21 +909,24 @@ export default function HomePage() {
                       ? t.recent
                       : section === "starred"
                         ? t.starred
-                        : section === "category"
-                          ? {
-                              image: t.images,
-                              video: t.videos,
-                              document: t.documents,
-                              archive: t.archives,
-                              audio: t.audio,
-                              folder: t.folders,
-                              all: t.allFiles,
-                            }[activeCategory]
-                          : undefined
+                        : section === "tag" && activeTag
+                          ? `#${activeTag}`
+                          : section === "category"
+                            ? {
+                                image: t.images,
+                                video: t.videos,
+                                document: t.documents,
+                                archive: t.archives,
+                                audio: t.audio,
+                                folder: t.folders,
+                                all: t.allFiles,
+                              }[activeCategory]
+                            : undefined
                 }
                 currentPath={currentPath}
                 entries={entries}
                 starredPaths={starredPaths}
+                tagsByPath={tagsByPath}
                 loading={loading}
                 viewMode={viewMode}
                 selectedPaths={selectedPaths}
@@ -852,6 +948,7 @@ export default function HomePage() {
                   setDateTo("");
                   setSortOption("name_asc");
                 }}
+                onSaveSmartFilter={() => setSaveFilterOpen(true)}
                 onNavigate={(p) => {
                   setSearchQuery("");
                   setSection("drive");
@@ -887,6 +984,8 @@ export default function HomePage() {
                 onToggleStar={handleToggleStar}
                 onShowDetails={(entry) => setDetailsTarget(entry)}
                 onShareEntry={(entry) => setShareTarget(entry)}
+                onManageTags={(entry) => setTagsTarget(entry)}
+                onViewVersions={(entry) => setVersionsTargetPath(entry.path)}
                 onDuplicateEntry={(entry) => void handleDuplicateEntry(entry)}
                 onRenameEntry={(entry) => setRenameTarget(entry)}
                 onMoveEntry={(entry) => setMoveTargets([entry.path])}
@@ -967,6 +1066,9 @@ export default function HomePage() {
 
       <PreviewModal
         entry={previewEntry}
+        galleryEntries={entries.filter(
+          (e) => !e.isDir && (e.mimeType || "").startsWith("image/")
+        )}
         hasPrev={
           previewEntry !== null &&
           entries.filter((e) => !e.isDir).findIndex((e) => e.path === previewEntry.path) > 0
@@ -991,9 +1093,87 @@ export default function HomePage() {
           const idx = fileList.findIndex((e) => e.path === previewEntry.path);
           if (idx >= 0 && idx < fileList.length - 1) setPreviewEntry(fileList[idx + 1]);
         }}
+        onSelectEntry={(e) => setPreviewEntry(e)}
+        onOpenVersions={(e) => setVersionsTargetPath(e.path)}
         onClose={() => setPreviewEntry(null)}
         onSaved={refreshCurrentView}
         t={t}
+      />
+
+      <CommandPalette
+        open={paletteOpen}
+        onSelectEntry={(entry) => {
+          if (entry.isDir) {
+            setSearchQuery("");
+            setSection("drive");
+            setCurrentPath(entry.path);
+          } else {
+            setPreviewEntry(entry);
+          }
+        }}
+        actions={[
+          { id: "new-folder", label: "New Folder", run: () => setNewFolderOpen(true) },
+          { id: "new-file", label: "New Text File", run: () => setNewTextFileOpen(true) },
+          { id: "upload", label: "Upload Files", run: () => fileInputRef.current?.click() },
+          { id: "vault", label: "Open Encrypted Vault", run: () => setVaultOpen(true) },
+          { id: "dropzone", label: "Upload Request Links (Dropzone)", run: () => setDropzoneOpen(true) },
+          { id: "theme", label: theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode", run: toggleTheme },
+          { id: "status", label: "Server Status", run: () => setServerStatusOpen(true) },
+          { id: "dups", label: "Duplicate Files", run: () => setDuplicatesOpen(true) },
+          { id: "drive", label: "Go to My Drive", run: () => { setSection("drive"); setCurrentPath(""); } },
+          { id: "starred", label: "Go to Starred", run: () => setSection("starred") },
+          { id: "trash", label: "Go to Trash", run: () => setSection("trash") },
+        ]}
+        onClose={() => setPaletteOpen(false)}
+      />
+
+      <VaultModal open={vaultOpen} onClose={() => setVaultOpen(false)} />
+
+      <DropzoneModal
+        open={dropzoneOpen}
+        currentPath={currentPath}
+        onClose={() => setDropzoneOpen(false)}
+      />
+
+      <VersionHistoryModal
+        filePath={versionsTargetPath}
+        onRestored={refreshCurrentView}
+        onClose={() => setVersionsTargetPath(null)}
+      />
+
+      <TagsModal
+        targetPath={tagsTarget?.path || null}
+        initialTags={tagsTarget ? tagsByPath[tagsTarget.path] || [] : []}
+        onUpdated={async () => {
+          await loadTagsAndFilters();
+          await refreshCurrentView();
+        }}
+        onClose={() => setTagsTarget(null)}
+      />
+
+      <FormDialog
+        open={saveFilterOpen}
+        title="Save Smart Filter"
+        label="Filter Name"
+        placeholder="e.g. Recent PDFs"
+        submitLabel={t.saveBtn}
+        cancelLabel={t.cancel}
+        onSubmit={async (name) => {
+          await fetch("/api/smart-filters", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name,
+              query: searchQuery,
+              typeFilter,
+              dateFilter,
+              tagFilter: activeTag,
+              sortOption,
+            }),
+          });
+          await loadTagsAndFilters();
+        }}
+        onClose={() => setSaveFilterOpen(false)}
       />
 
       <DuplicatesModal
