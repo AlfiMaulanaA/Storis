@@ -1,6 +1,15 @@
 import crypto from "node:crypto";
 import type Database from "better-sqlite3";
 
+const MAX_PIN_LENGTH = 32;
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_MS = 5 * 60 * 1000;
+
+const failedAttempts = new Map<
+  string,
+  { count: number; lockedUntil: number }
+>();
+
 export interface ShareLinkRecord {
   id: string;
   path: string;
@@ -10,18 +19,65 @@ export interface ShareLinkRecord {
 }
 
 function hashPin(pin: string): string {
+  if (pin.length > MAX_PIN_LENGTH) {
+    throw new Error(`PIN must be at most ${MAX_PIN_LENGTH} characters`);
+  }
   const salt = crypto.randomBytes(8).toString("hex");
   const digest = crypto.scryptSync(pin, salt, 32).toString("hex");
   return `${salt}:${digest}`;
 }
 
-function verifyPin(pin: string, stored: string): boolean {
+function verifyPinSync(pin: string, stored: string): boolean {
+  if (pin.length > MAX_PIN_LENGTH) return false;
   const [salt, hex] = stored.split(":");
   if (!salt || !hex) return false;
   const derived = crypto.scryptSync(pin, salt, 32);
   const expected = Buffer.from(hex, "hex");
   if (derived.length !== expected.length) return false;
   return crypto.timingSafeEqual(derived, expected);
+}
+
+function verifyPinAsync(pin: string, stored: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (pin.length > MAX_PIN_LENGTH) {
+      resolve(false);
+      return;
+    }
+    const [salt, hex] = stored.split(":");
+    if (!salt || !hex) {
+      resolve(false);
+      return;
+    }
+    crypto.scrypt(pin, salt, 32, (err, derived) => {
+      if (err) {
+        resolve(false);
+        return;
+      }
+      const expected = Buffer.from(hex, "hex");
+      if (derived.length !== expected.length) {
+        resolve(false);
+        return;
+      }
+      resolve(crypto.timingSafeEqual(derived, expected));
+    });
+  });
+}
+
+function checkRateLimit(token: string): boolean {
+  const rec = failedAttempts.get(token);
+  if (!rec) return true;
+  if (rec.lockedUntil > Date.now()) return false;
+  if (rec.lockedUntil > 0) failedAttempts.delete(token);
+  return true;
+}
+
+function recordFailedAttempt(token: string): void {
+  const rec = failedAttempts.get(token) || { count: 0, lockedUntil: 0 };
+  rec.count += 1;
+  if (rec.count >= MAX_FAILED_ATTEMPTS) {
+    rec.lockedUntil = Date.now() + LOCKOUT_MS;
+  }
+  failedAttempts.set(token, rec);
 }
 
 export function createShareLink(
@@ -83,7 +139,7 @@ export function validateShareAccess(
   pin?: string
 ):
   | { status: 200; path: string }
-  | { status: 401 | 404 | 410; error: string } {
+  | { status: 401 | 404 | 410 | 429; error: string } {
   const row = db
     .prepare(
       `SELECT id, path, expires_at, pin_hash FROM share_links WHERE id = ?`
@@ -104,9 +160,54 @@ export function validateShareAccess(
     return { status: 410, error: "Share link has expired" };
   }
   if (row.pin_hash) {
-    if (!pin || !verifyPin(pin, row.pin_hash)) {
+    if (!checkRateLimit(token)) {
+      return { status: 429, error: "Too many failed PIN attempts" };
+    }
+    if (!pin || !verifyPinSync(pin, row.pin_hash)) {
+      recordFailedAttempt(token);
       return { status: 401, error: "Invalid or missing PIN" };
     }
+    failedAttempts.delete(token);
+  }
+  return { status: 200, path: row.path };
+}
+
+export async function validateShareAccessAsync(
+  db: Database.Database,
+  token: string,
+  pin?: string
+): Promise<
+  | { status: 200; path: string }
+  | { status: 401 | 404 | 410 | 429; error: string }
+> {
+  const row = db
+    .prepare(
+      `SELECT id, path, expires_at, pin_hash FROM share_links WHERE id = ?`
+    )
+    .get(token) as
+    | {
+        id: string;
+        path: string;
+        expires_at: number;
+        pin_hash: string | null;
+      }
+    | undefined;
+
+  if (!row) {
+    return { status: 404, error: "Share link not found" };
+  }
+  if (Date.now() > row.expires_at) {
+    return { status: 410, error: "Share link has expired" };
+  }
+  if (row.pin_hash) {
+    if (!checkRateLimit(token)) {
+      return { status: 429, error: "Too many failed PIN attempts" };
+    }
+    if (!pin || !(await verifyPinAsync(pin, row.pin_hash))) {
+      recordFailedAttempt(token);
+      return { status: 401, error: "Invalid or missing PIN" };
+    }
+    failedAttempts.delete(token);
   }
   return { status: 200, path: row.path };
 }

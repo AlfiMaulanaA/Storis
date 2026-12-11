@@ -37,13 +37,19 @@ export async function PUT(request: NextRequest) {
     const db = getDb(cfg.metaDir);
     const body = (await request.json()) as {
       path?: string;
-      content?: string;
+      content?: unknown;
       createOnly?: boolean;
     };
+    if (typeof body.content !== "string") {
+      return NextResponse.json(
+        { error: "Content must be a string" },
+        { status: 400 }
+      );
+    }
     const entry = await saveTextFile(
       cfg.dataDir,
       body.path || "",
-      typeof body.content === "string" ? body.content : "",
+      body.content,
       getQuotaPercent(db),
       Boolean(body.createOnly)
     );

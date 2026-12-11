@@ -136,6 +136,15 @@ export async function listDirectory(
   return results;
 }
 
+function pathExistsOrSymlink(p: string): boolean {
+  try {
+    fs.lstatSync(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function duplicateEntry(
   dataDir: string,
   relPath: string,
@@ -161,7 +170,7 @@ export async function duplicateEntry(
 
   let candidateName = `${stem} - Copy${ext}`;
   let counter = 2;
-  while (fs.existsSync(path.join(parentDir, candidateName))) {
+  while (pathExistsOrSymlink(path.join(parentDir, candidateName))) {
     candidateName = `${stem} - Copy (${counter})${ext}`;
     counter++;
     if (counter > 1000) {
@@ -173,7 +182,16 @@ export async function duplicateEntry(
   await fs.promises.cp(absSrc, absDst, {
     recursive: true,
     dereference: false,
-    filter: (src) => !isHiddenSystemEntry(path.basename(src)),
+    force: false,
+    errorOnExist: true,
+    filter: (src) => {
+      if (isHiddenSystemEntry(path.basename(src))) return false;
+      try {
+        return !fs.lstatSync(src).isSymbolicLink();
+      } catch {
+        return false;
+      }
+    },
   });
 
   const dstStat = await fs.promises.stat(absDst);
@@ -199,12 +217,27 @@ export async function saveTextFile(
   if (absTarget === path.resolve(dataDir)) {
     throw new Error("Path file tidak valid");
   }
-  const exists = fs.existsSync(absTarget);
+  let prevSize = 0;
+  let exists = false;
+  try {
+    const lst = await fs.promises.lstat(absTarget);
+    exists = true;
+    if (lst.isDirectory()) {
+      throw new ConflictError("Target adalah folder, bukan file");
+    }
+    if (lst.isSymbolicLink()) {
+      throw new Error("Tidak dapat menulis ke symlink");
+    }
+    prevSize = lst.size;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException)?.code !== "ENOENT") {
+      throw e;
+    }
+  }
   if (createOnly && exists) {
     throw new ConflictError("File dengan nama tersebut sudah ada");
   }
   const buf = Buffer.from(content, "utf8");
-  const prevSize = exists ? (await fs.promises.stat(absTarget)).size : 0;
   const delta = Math.max(0, buf.length - prevSize);
   await assertQuotaAvailable(dataDir, delta, maxPercent);
 

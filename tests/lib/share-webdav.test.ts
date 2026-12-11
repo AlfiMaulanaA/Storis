@@ -73,5 +73,39 @@ describe("temporary share links and WebDAV", () => {
       "pass"
     );
     expect(forbidden.status).toBe(403);
+
+    // WebDAV PUT returns 201 for new file, 204 for overwrite, and rejects self-move
+    const putNew = await handleWebDavRequest(
+      new Request("http://localhost/api/webdav/new.txt", {
+        method: "PUT",
+        headers: { Authorization: authHeader },
+        body: "created",
+      }),
+      "new.txt",
+      dataDir,
+      db,
+      "pass"
+    );
+    expect(putNew.status).toBe(201);
+
+    const putOverwrite = await handleWebDavRequest(
+      new Request("http://localhost/api/webdav/new.txt", {
+        method: "PUT",
+        headers: { Authorization: authHeader },
+        body: "updated",
+      }),
+      "new.txt",
+      dataDir,
+      db,
+      "pass"
+    );
+    expect(putOverwrite.status).toBe(204);
+
+    // Share link rate-limits repeated failed PIN attempts (429)
+    const pinLink = createShareLink(db, "doc.txt", 3600, "4321");
+    for (let i = 0; i < 5; i++) {
+      expect(validateShareAccess(db, pinLink.id, "0000").status).toBe(401);
+    }
+    expect(validateShareAccess(db, pinLink.id, "4321").status).toBe(429);
   });
 });

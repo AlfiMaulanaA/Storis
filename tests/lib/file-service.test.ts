@@ -159,4 +159,19 @@ describe("file service and trash lifecycle", () => {
       "a.txt",
     ]);
   });
+
+  it("rejects saveTextFile on existing directory and skips symlinks in duplicateEntry", async () => {
+    await createFolder(dataDir, "", "DirTarget");
+    const { saveTextFile, duplicateEntry } = await import("@/lib/file-service");
+    await expect(saveTextFile(dataDir, "DirTarget", "hello")).rejects.toThrow(
+      ConflictError
+    );
+
+    await createFolder(dataDir, "", "WithLink");
+    fs.writeFileSync(path.join(dataDir, "WithLink/real.txt"), "ok");
+    fs.symlinkSync("/etc/hostname", path.join(dataDir, "WithLink/link.txt"));
+    const dup = await duplicateEntry(dataDir, "WithLink");
+    expect(fs.existsSync(path.join(dataDir, dup.path, "real.txt"))).toBe(true);
+    expect(fs.existsSync(path.join(dataDir, dup.path, "link.txt"))).toBe(false);
+  });
 });

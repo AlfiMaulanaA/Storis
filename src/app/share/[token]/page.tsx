@@ -34,22 +34,19 @@ export default function ShareDownloadPage() {
     setError("");
     setDownloading(true);
     try {
-      const url = `/api/share/${encodeURIComponent(token)}${
-        pin ? `?pin=${encodeURIComponent(pin)}` : ""
-      }`;
-      const res = await fetch(url);
-      if (!res.ok) {
-        const d = (await res.json().catch(() => ({}))) as { error?: string };
-        setError(d.error || "Failed to download");
-        return;
+      if (meta?.hasPin) {
+        const res = await fetch(`/api/share/${encodeURIComponent(token)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pin }),
+        });
+        if (!res.ok) {
+          const d = (await res.json().catch(() => ({}))) as { error?: string };
+          setError(d.error || "Invalid PIN");
+          return;
+        }
       }
-      const blob = await res.blob();
-      const objUrl = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = objUrl;
-      a.download = meta?.name || "storis-share";
-      a.click();
-      URL.revokeObjectURL(objUrl);
+      window.location.assign(`/api/share/${encodeURIComponent(token)}`);
     } finally {
       setDownloading(false);
     }
@@ -101,7 +98,7 @@ export default function ShareDownloadPage() {
               disabled={downloading}
               className="w-full min-h-[46px] rounded-full bg-[#0B57D0] text-white text-sm font-medium hover:bg-[#0842A0] disabled:opacity-60 cursor-pointer"
             >
-              {downloading ? "Downloading..." : "Download"}
+              {downloading ? "Verifying..." : "Download"}
             </button>
           </form>
         )}

@@ -26,6 +26,8 @@ export function PreviewModal({
 }) {
   const [videoError, setVideoError] = useState(false);
   const [textContent, setTextContent] = useState<string | null>(null);
+  const [textLoadError, setTextLoadError] = useState("");
+  const [isTruncated, setIsTruncated] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draftText, setDraftText] = useState("");
   const [saving, setSaving] = useState(false);
@@ -34,6 +36,8 @@ export function PreviewModal({
   useEffect(() => {
     setVideoError(false);
     setTextContent(null);
+    setTextLoadError("");
+    setIsTruncated(false);
     setEditing(false);
     setSaveMsg("");
     if (!entry) return;
@@ -43,11 +47,13 @@ export function PreviewModal({
       fetch(`/api/files/content?path=${encodeURIComponent(entry.path)}`)
         .then((r) => (r.ok ? r.text() : Promise.reject()))
         .then((txt) => {
-          const sliced = txt.slice(0, 200000);
+          const truncated = txt.length > 200000;
+          const sliced = truncated ? txt.slice(0, 200000) : txt;
+          setIsTruncated(truncated);
           setTextContent(sliced);
           setDraftText(sliced);
         })
-        .catch(() => setTextContent("Failed to load text file."));
+        .catch(() => setTextLoadError("Failed to load text file."));
     }
   }, [entry]);
 
@@ -139,7 +145,10 @@ export function PreviewModal({
             {saveMsg ? (
               <span className="text-xs text-[#137333] font-medium">{saveMsg}</span>
             ) : null}
-            {isTextEditable && textContent !== null ? (
+            {isTextEditable &&
+            textContent !== null &&
+            !textLoadError &&
+            !isTruncated ? (
               editing ? (
                 <button
                   type="button"
@@ -220,6 +229,8 @@ export function PreviewModal({
               title={entry.name}
               className="w-full h-[70vh] rounded-lg border border-[#E5E9F0] bg-white"
             />
+          ) : textLoadError ? (
+            <p className="text-sm text-[#B3261E]">{textLoadError}</p>
           ) : textContent !== null ? (
             editing ? (
               <textarea

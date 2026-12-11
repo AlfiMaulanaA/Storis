@@ -1,11 +1,21 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type Database from "better-sqlite3";
-import { isHiddenSystemEntry, resolveSafePath, PathGuardError } from "@/lib/fs-guard";
+import {
+  isHiddenSystemEntry,
+  resolveSafePath,
+  PathGuardError,
+} from "@/lib/fs-guard";
 import { assertQuotaAvailable, QuotaExceededError } from "@/lib/quota";
 import { getQuotaPercent, verifyOwnerPassword } from "@/lib/settings-service";
 import { serveFileResponse } from "@/lib/stream-service";
-import { moveToTrash } from "@/lib/file-service";
+import {
+  ConflictError,
+  NotFoundError,
+  moveToTrash,
+  renameOrMoveEntry,
+} from "@/lib/file-service";
 
 function escapeXml(str: string): string {
   return str
@@ -77,6 +87,7 @@ export async function handleWebDavRequest(
     return new Response("Forbidden", { status: 403 });
   }
 
+  const rootAbs = path.resolve(dataDir);
   const method = request.method.toUpperCase();
 
   if (method === "OPTIONS") {
@@ -95,10 +106,10 @@ export async function handleWebDavRequest(
     }
     const stat = await fs.promises.lstat(absTarget);
     const depth = request.headers.get("depth") || "1";
-    const baseHref = `/api/webdav/${relPath ? encodeURI(relPath) : ""}`.replace(
-      /\/+$/,
-      ""
-    );
+    const encodedBase = relPath
+      ? relPath.split("/").filter(Boolean).map(encodeURIComponent).join("/")
+      : "";
+    const baseHref = `/api/webdav${encodedBase ? `/${encodedBase}` : ""}`;
     const responses: string[] = [
       buildPropResponse(
         stat.isDirectory() ? `${baseHref}/` : baseHref,
@@ -121,7 +132,9 @@ export async function handleWebDavRequest(
           continue;
         }
         if (cStat.isSymbolicLink()) continue;
-        const childHref = `${baseHref}/${encodeURIComponent(entry.name)}${cStat.isDirectory() ? "/" : ""}`;
+        const childHref = `${baseHref}/${encodeURIComponent(entry.name)}${
+          cStat.isDirectory() ? "/" : ""
+        }`;
         responses.push(buildPropResponse(childHref, cStat, entry.name));
       }
     }
@@ -160,57 +173,123 @@ ${responses.join("\n")}
   }
 
   if (method === "PUT") {
-    const buf = Buffer.from(await request.arrayBuffer());
+    if (absTarget === rootAbs) {
+      return new Response("Cannot PUT to root directory", { status: 405 });
+    }
+    const existed = fs.existsSync(absTarget);
+    if (existed && (await fs.promises.lstat(absTarget)).isDirectory()) {
+      return new Response("Conflict: target is a directory", { status: 409 });
+    }
+
     const maxPercent = getQuotaPercent(db);
-    const prevSize = fs.existsSync(absTarget)
-      ? (await fs.promises.stat(absTarget)).size
-      : 0;
+    const prevSize = existed ? (await fs.promises.stat(absTarget)).size : 0;
+    const contentLength = Number(request.headers.get("content-length") || "0");
+    if (Number.isFinite(contentLength) && contentLength > prevSize) {
+      try {
+        await assertQuotaAvailable(
+          dataDir,
+          contentLength - prevSize,
+          maxPercent
+        );
+      } catch (e) {
+        if (e instanceof QuotaExceededError) {
+          return new Response(e.message, { status: 507 });
+        }
+        throw e;
+      }
+    }
+
+    const tmpDir = path.join(dataDir, ".storis-tmp");
+    await fs.promises.mkdir(tmpDir, { recursive: true });
+    const tmpFile = path.join(tmpDir, `webdav-${crypto.randomUUID()}`);
+
     try {
-      await assertQuotaAvailable(
-        dataDir,
-        Math.max(0, buf.length - prevSize),
-        maxPercent
-      );
+      if (request.body) {
+        const reader = request.body.getReader();
+        const ws = fs.createWriteStream(tmpFile);
+        let written = 0;
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (value && value.length > 0) {
+              written += value.length;
+              if (written > prevSize) {
+                await assertQuotaAvailable(
+                  dataDir,
+                  Math.min(value.length, written - prevSize),
+                  maxPercent
+                );
+              }
+              await new Promise<void>((resolve, reject) => {
+                ws.write(value, (err) => (err ? reject(err) : resolve()));
+              });
+            }
+          }
+          await new Promise<void>((resolve, reject) => {
+            ws.end((err?: Error | null) => (err ? reject(err) : resolve()));
+          });
+        } catch (err) {
+          ws.destroy();
+          await reader.cancel().catch(() => {});
+          throw err;
+        }
+      } else {
+        await fs.promises.writeFile(tmpFile, Buffer.alloc(0));
+      }
+
+      await fs.promises.mkdir(path.dirname(absTarget), { recursive: true });
+      await fs.promises.rename(tmpFile, absTarget);
+      return new Response(null, { status: existed ? 204 : 201 });
     } catch (e) {
+      await fs.promises.rm(tmpFile, { force: true }).catch(() => {});
       if (e instanceof QuotaExceededError) {
         return new Response(e.message, { status: 507 });
       }
       throw e;
     }
-    await fs.promises.mkdir(path.dirname(absTarget), { recursive: true });
-    await fs.promises.writeFile(absTarget, buf);
-    return new Response(null, { status: fs.existsSync(absTarget) ? 204 : 201 });
   }
 
   if (method === "DELETE") {
-    if (!fs.existsSync(absTarget)) {
-      return new Response("Not Found", { status: 404 });
+    if (absTarget === rootAbs) {
+      return new Response("Cannot delete root", { status: 403 });
     }
-    await moveToTrash(dataDir, db, relPath);
-    return new Response(null, { status: 204 });
+    try {
+      await moveToTrash(dataDir, db, relPath);
+      return new Response(null, { status: 204 });
+    } catch (e) {
+      if (e instanceof NotFoundError) {
+        return new Response("Not Found", { status: 404 });
+      }
+      throw e;
+    }
   }
 
   if (method === "MOVE") {
     const destHeader = request.headers.get("destination") || "";
     const marker = "/api/webdav/";
     const idx = destHeader.indexOf(marker);
-    if (idx < 0) return new Response("Bad Gateway", { status: 400 });
-    const destRel = decodeURIComponent(destHeader.slice(idx + marker.length)).replace(
-      /^\/+|\/+$/g,
-      ""
-    );
-    let absDest: string;
+    if (idx < 0) return new Response("Bad Request", { status: 400 });
+    let destRel: string;
     try {
-      absDest = resolveSafePath(dataDir, destRel);
+      destRel = decodeURIComponent(destHeader.slice(idx + marker.length)).replace(
+        /^\/+|\/+$/g,
+        ""
+      );
     } catch {
-      return new Response("Forbidden", { status: 403 });
+      return new Response("Invalid Destination URI", { status: 400 });
     }
-    if (!fs.existsSync(absTarget)) {
-      return new Response("Not Found", { status: 404 });
+    try {
+      await renameOrMoveEntry(dataDir, relPath, destRel);
+      return new Response(null, { status: 201 });
+    } catch (e) {
+      if (e instanceof PathGuardError) return new Response(e.message, { status: 403 });
+      if (e instanceof NotFoundError) return new Response(e.message, { status: 404 });
+      if (e instanceof ConflictError) return new Response(e.message, { status: 409 });
+      return new Response(e instanceof Error ? e.message : "Bad Request", {
+        status: 400,
+      });
     }
-    await fs.promises.mkdir(path.dirname(absDest), { recursive: true });
-    await fs.promises.rename(absTarget, absDest);
-    return new Response(null, { status: 201 });
   }
 
   return new Response("Method Not Allowed", { status: 405 });
