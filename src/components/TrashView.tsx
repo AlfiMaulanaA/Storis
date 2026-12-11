@@ -29,15 +29,7 @@ export function TrashView({
         {items.length > 0 ? (
           <button
             type="button"
-            onClick={() => {
-              if (
-                window.confirm(
-                  "Kosongkan seluruh Sampah secara permanen? Tindakan ini tidak bisa dibatalkan."
-                )
-              ) {
-                onEmptyTrash();
-              }
-            }}
+            onClick={onEmptyTrash}
             className="min-h-[44px] px-4 rounded-full bg-[#FCE8E6] text-sm font-medium text-[#B3261E] hover:bg-[#F9D2CE] transition-colors cursor-pointer"
           >
             Kosongkan Sampah

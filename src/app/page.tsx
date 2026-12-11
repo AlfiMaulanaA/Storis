@@ -13,6 +13,7 @@ import {
   type UploadTaskItem,
 } from "@/components/UploadProgress";
 import { PreviewModal } from "@/components/PreviewModal";
+import { FormDialog, ConfirmDialog } from "@/components/DialogModal";
 
 const CHUNK_SIZE = 5 * 1024 * 1024; // 5 MB chunks
 
@@ -31,6 +32,16 @@ export default function HomePage() {
   const [previewEntry, setPreviewEntry] = useState<FileEntry | null>(null);
   const [uploadTasks, setUploadTasks] = useState<UploadTaskItem[]>([]);
   const [bannerError, setBannerError] = useState("");
+  const [newFolderOpen, setNewFolderOpen] = useState(false);
+  const [renameTarget, setRenameTarget] = useState<FileEntry | null>(null);
+  const [moveOpen, setMoveOpen] = useState(false);
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    destructive?: boolean;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const zipInputRef = useRef<HTMLInputElement>(null);
@@ -119,9 +130,8 @@ export default function HomePage() {
     }
   }
 
-  async function handleCreateFolder() {
-    const name = window.prompt("Nama folder baru:");
-    if (!name?.trim()) return;
+  async function submitCreateFolder(name: string) {
+    if (!name.trim()) return;
     const res = await fetch("/api/files", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -240,9 +250,8 @@ export default function HomePage() {
     await refreshCurrentView();
   }
 
-  async function handleRename(entry: FileEntry) {
-    const newName = window.prompt("Nama baru:", entry.name);
-    if (!newName?.trim() || newName.trim() === entry.name) return;
+  async function submitRename(entry: FileEntry, newName: string) {
+    if (!newName.trim() || newName.trim() === entry.name) return;
     const parent = entry.path.includes("/")
       ? entry.path.slice(0, entry.path.lastIndexOf("/"))
       : "";
@@ -260,12 +269,7 @@ export default function HomePage() {
     await refreshCurrentView();
   }
 
-  async function handleMoveSelected() {
-    const destDir = window.prompt(
-      "Masukkan path folder tujuan (kosongkan untuk root):",
-      currentPath
-    );
-    if (destDir === null) return;
+  async function submitMoveSelected(destDir: string) {
     const cleanDest = destDir.trim().replace(/^\/+|\/+$/g, "");
     const errors: string[] = [];
     for (const src of selectedPaths) {
@@ -383,7 +387,7 @@ export default function HomePage() {
           quota={quota}
           drawerOpen={drawerOpen}
           onCloseDrawer={() => setDrawerOpen(false)}
-          onCreateFolder={handleCreateFolder}
+          onCreateFolder={() => setNewFolderOpen(true)}
           onTriggerUploadFiles={() => fileInputRef.current?.click()}
           onTriggerUploadZip={() => zipInputRef.current?.click()}
         />
@@ -411,8 +415,26 @@ export default function HomePage() {
                 items={trashItems}
                 loading={loading}
                 onRestore={handleRestoreTrash}
-                onDeletePermanent={(id) => handleDeletePermanent(id)}
-                onEmptyTrash={() => handleDeletePermanent()}
+                onDeletePermanent={(id) =>
+                  setConfirmState({
+                    title: "Hapus permanen?",
+                    message:
+                      "Item ini akan dihapus permanen dari disk dan tidak bisa dipulihkan lagi.",
+                    confirmLabel: "Hapus Permanen",
+                    destructive: true,
+                    onConfirm: () => handleDeletePermanent(id),
+                  })
+                }
+                onEmptyTrash={() =>
+                  setConfirmState({
+                    title: "Kosongkan Sampah?",
+                    message:
+                      "Seluruh item di Sampah akan dihapus permanen dari disk dan tidak bisa dipulihkan lagi.",
+                    confirmLabel: "Kosongkan Sampah",
+                    destructive: true,
+                    onConfirm: () => handleDeletePermanent(),
+                  })
+                }
               />
             ) : (
               <FileWorkspace
@@ -443,9 +465,18 @@ export default function HomePage() {
                     setPreviewEntry(entry);
                   }
                 }}
-                onRenameEntry={handleRename}
-                onMoveSelected={handleMoveSelected}
-                onDeleteSelected={handleDeleteSelected}
+                onRenameEntry={(entry) => setRenameTarget(entry)}
+                onMoveSelected={() => setMoveOpen(true)}
+                onDeleteSelected={() =>
+                  setConfirmState({
+                    title: `Pindahkan ${selectedPaths.size} item ke Sampah?`,
+                    message:
+                      "Item yang dipindahkan ke Sampah masih bisa dipulihkan kapan saja sebelum dihapus permanen.",
+                    confirmLabel: "Pindahkan ke Sampah",
+                    destructive: true,
+                    onConfirm: handleDeleteSelected,
+                  })
+                }
                 onExportZip={handleExportZip}
                 onDropFiles={handleFilesSelected}
                 onTriggerUploadFiles={() => fileInputRef.current?.click()}
@@ -487,6 +518,53 @@ export default function HomePage() {
       <PreviewModal
         entry={previewEntry}
         onClose={() => setPreviewEntry(null)}
+      />
+
+      <FormDialog
+        open={newFolderOpen}
+        title="Folder baru"
+        label="Nama folder"
+        placeholder="Misal: Foto Liburan"
+        submitLabel="Buat"
+        onSubmit={submitCreateFolder}
+        onClose={() => setNewFolderOpen(false)}
+      />
+
+      <FormDialog
+        open={renameTarget !== null}
+        title="Ubah nama"
+        label="Nama baru"
+        initialValue={renameTarget?.name || ""}
+        submitLabel="Simpan"
+        onSubmit={(val) => {
+          if (renameTarget) return submitRename(renameTarget, val);
+        }}
+        onClose={() => setRenameTarget(null)}
+      />
+
+      <FormDialog
+        open={moveOpen}
+        title={`Pindahkan ${selectedPaths.size} item`}
+        description="Masukkan path folder tujuan di dalam Drive Saya (kosongkan untuk memindahkan ke root)."
+        label="Folder tujuan"
+        placeholder="Contoh: Dokumen/2026"
+        initialValue={currentPath}
+        submitLabel="Pindahkan"
+        allowEmpty
+        onSubmit={submitMoveSelected}
+        onClose={() => setMoveOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={confirmState !== null}
+        title={confirmState?.title || ""}
+        message={confirmState?.message || ""}
+        confirmLabel={confirmState?.confirmLabel}
+        destructive={confirmState?.destructive}
+        onConfirm={() => {
+          if (confirmState) return confirmState.onConfirm();
+        }}
+        onClose={() => setConfirmState(null)}
       />
     </div>
   );

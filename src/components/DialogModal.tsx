@@ -1,0 +1,172 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+export function FormDialog({
+  open,
+  title,
+  description,
+  label,
+  placeholder,
+  initialValue = "",
+  submitLabel = "Simpan",
+  allowEmpty = false,
+  onSubmit,
+  onClose,
+}: {
+  open: boolean;
+  title: string;
+  description?: string;
+  label: string;
+  placeholder?: string;
+  initialValue?: string;
+  submitLabel?: string;
+  allowEmpty?: boolean;
+  onSubmit: (value: string) => void | Promise<void>;
+  onClose: () => void;
+}) {
+  const [value, setValue] = useState(initialValue);
+
+  useEffect(() => {
+    if (open) setValue(initialValue);
+  }, [open, initialValue]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = value.trim();
+    if (!allowEmpty && !trimmed) return;
+    void onSubmit(trimmed);
+    onClose();
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6">
+        <h2 className="text-lg font-medium text-[#1F1F1F]">{title}</h2>
+        {description ? (
+          <p className="mt-1 text-sm text-[#5F6368]">{description}</p>
+        ) : null}
+
+        <form onSubmit={handleSubmit} className="mt-4 space-y-5">
+          <div>
+            <label
+              htmlFor="dialog-form-input"
+              className="block text-xs font-medium text-[#444746] mb-1.5"
+            >
+              {label}
+            </label>
+            <input
+              id="dialog-form-input"
+              type="text"
+              autoFocus
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              placeholder={placeholder}
+              className="w-full min-h-[46px] px-3.5 rounded-xl border border-[#747775] bg-white text-sm text-[#1F1F1F] focus:outline-none focus:border-[#0B57D0] focus:ring-2 focus:ring-[#0B57D0]/20"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-[42px] px-4 rounded-full text-sm font-medium text-[#0B57D0] hover:bg-[#E8F0FE] cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={!allowEmpty && !value.trim()}
+              className="min-h-[42px] px-5 rounded-full bg-[#0B57D0] text-white text-sm font-medium hover:bg-[#0842A0] disabled:opacity-50 cursor-pointer"
+            >
+              {submitLabel}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export function ConfirmDialog({
+  open,
+  title,
+  message,
+  confirmLabel = "Konfirmasi",
+  destructive = false,
+  onConfirm,
+  onClose,
+}: {
+  open: boolean;
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  destructive?: boolean;
+  onConfirm: () => void | Promise<void>;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6">
+        <h2 className="text-lg font-medium text-[#1F1F1F]">{title}</h2>
+        <p className="mt-2 text-sm text-[#5F6368]">{message}</p>
+
+        <div className="mt-6 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[42px] px-4 rounded-full text-sm font-medium text-[#444746] hover:bg-[#F0F4F9] cursor-pointer"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              void onConfirm();
+              onClose();
+            }}
+            className={`min-h-[42px] px-5 rounded-full text-white text-sm font-medium cursor-pointer ${
+              destructive
+                ? "bg-[#B3261E] hover:bg-[#8C1D18]"
+                : "bg-[#0B57D0] hover:bg-[#0842A0]"
+            }`}
+          >
+            {confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
