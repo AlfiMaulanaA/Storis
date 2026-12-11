@@ -20,3 +20,13 @@ html.dark body {
   background-color: #0b1120;
   color: #f1f5f9;
 }
+
+select option {
+  background-color: #ffffff;
+  color: #1f1f1f;
+}
+
+html.dark select option {
+  background-color: #1e293b;
+  color: #f1f5f9;
+}

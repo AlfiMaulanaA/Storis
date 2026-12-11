@@ -425,34 +425,44 @@ export function FileWorkspace({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 pb-4">
-        <select
-          aria-label={t.filterType}
-          value={typeFilter}
-          onChange={(e) => onTypeFilterChange(e.target.value as FileTypeFilter)}
-          className="h-9 px-3 rounded-lg border border-[#C4C7C5] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-xs font-medium text-[#1F1F1F] dark:text-[#F1F5F9] cursor-pointer"
-        >
-          <option value="all">{t.typeAll}</option>
-          <option value="folder">{t.typeFolder}</option>
-          <option value="image">{t.images}</option>
-          <option value="video">{t.videos}</option>
-          <option value="audio">{t.audio}</option>
-          <option value="document">{t.documents}</option>
-          <option value="archive">{t.archives}</option>
-        </select>
+        <div className="relative inline-flex items-center">
+          <select
+            aria-label={t.filterType}
+            value={typeFilter}
+            onChange={(e) => onTypeFilterChange(e.target.value as FileTypeFilter)}
+            className="h-9 pl-3 pr-8 rounded-lg border border-[#C4C7C5] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-xs font-medium text-[#1F1F1F] dark:text-[#F1F5F9] appearance-none cursor-pointer focus:outline-none focus:border-[#0B57D0] dark:focus:border-[#60A5FA]"
+          >
+            <option value="all">{t.typeAll}</option>
+            <option value="folder">{t.typeFolder}</option>
+            <option value="image">{t.images}</option>
+            <option value="video">{t.videos}</option>
+            <option value="audio">{t.audio}</option>
+            <option value="document">{t.documents}</option>
+            <option value="archive">{t.archives}</option>
+          </select>
+          <svg className="w-3.5 h-3.5 text-[#5F6368] dark:text-[#94A3B8] pointer-events-none absolute right-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
 
-        <select
-          aria-label={t.filterDate}
-          value={dateFilter}
-          onChange={(e) => onDateFilterChange(e.target.value as DateRangeFilter)}
-          className="h-9 px-3 rounded-lg border border-[#C4C7C5] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-xs font-medium text-[#1F1F1F] dark:text-[#F1F5F9] cursor-pointer"
-        >
-          <option value="all">{t.dateAll}</option>
-          <option value="today">{t.dateToday}</option>
-          <option value="7d">{t.date7d}</option>
-          <option value="30d">{t.date30d}</option>
-          <option value="year">{t.dateYear}</option>
-          <option value="custom">{t.dateCustom}</option>
-        </select>
+        <div className="relative inline-flex items-center">
+          <select
+            aria-label={t.filterDate}
+            value={dateFilter}
+            onChange={(e) => onDateFilterChange(e.target.value as DateRangeFilter)}
+            className="h-9 pl-3 pr-8 rounded-lg border border-[#C4C7C5] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-xs font-medium text-[#1F1F1F] dark:text-[#F1F5F9] appearance-none cursor-pointer focus:outline-none focus:border-[#0B57D0] dark:focus:border-[#60A5FA]"
+          >
+            <option value="all">{t.dateAll}</option>
+            <option value="today">{t.dateToday}</option>
+            <option value="7d">{t.date7d}</option>
+            <option value="30d">{t.date30d}</option>
+            <option value="year">{t.dateYear}</option>
+            <option value="custom">{t.dateCustom}</option>
+          </select>
+          <svg className="w-3.5 h-3.5 text-[#5F6368] dark:text-[#94A3B8] pointer-events-none absolute right-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
 
         {dateFilter === "custom" ? (
           <div className="flex items-center gap-1.5">
@@ -474,19 +484,24 @@ export function FileWorkspace({
           </div>
         ) : null}
 
-        <select
-          aria-label={t.sortBy}
-          value={sortOption}
-          onChange={(e) => onSortChange(e.target.value as SortOption)}
-          className="h-9 px-3 rounded-lg border border-[#C4C7C5] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-xs font-medium text-[#1F1F1F] dark:text-[#F1F5F9] cursor-pointer"
-        >
-          <option value="name_asc">{t.sortNameAsc}</option>
-          <option value="name_desc">{t.sortNameDesc}</option>
-          <option value="newest">{t.sortNewest}</option>
-          <option value="oldest">{t.sortOldest}</option>
-          <option value="largest">{t.sortLargest}</option>
-          <option value="smallest">{t.sortSmallest}</option>
-        </select>
+        <div className="relative inline-flex items-center">
+          <select
+            aria-label={t.sortBy}
+            value={sortOption}
+            onChange={(e) => onSortChange(e.target.value as SortOption)}
+            className="h-9 pl-3 pr-8 rounded-lg border border-[#C4C7C5] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-xs font-medium text-[#1F1F1F] dark:text-[#F1F5F9] appearance-none cursor-pointer focus:outline-none focus:border-[#0B57D0] dark:focus:border-[#60A5FA]"
+          >
+            <option value="name_asc">{t.sortNameAsc}</option>
+            <option value="name_desc">{t.sortNameDesc}</option>
+            <option value="newest">{t.sortNewest}</option>
+            <option value="oldest">{t.sortOldest}</option>
+            <option value="largest">{t.sortLargest}</option>
+            <option value="smallest">{t.sortSmallest}</option>
+          </select>
+          <svg className="w-3.5 h-3.5 text-[#5F6368] dark:text-[#94A3B8] pointer-events-none absolute right-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
 
         {hasActiveFilters ? (
           <button

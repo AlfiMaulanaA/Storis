@@ -13,7 +13,6 @@ export function TopBar({
   onToggleTheme,
   onOpenSettings,
   onOpenDrawer,
-  onLogout,
   t,
 }: {
   searchQuery: string;
@@ -26,7 +25,6 @@ export function TopBar({
   onToggleTheme: () => void;
   onOpenSettings: () => void;
   onOpenDrawer: () => void;
-  onLogout: () => void;
   t: Messages;
 }) {
   return (
@@ -161,14 +159,6 @@ export function TopBar({
             <circle cx="12" cy="12" r="3" />
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.11H21a2 2 0 1 1 0 4h-.09c-.63.09-1.14.51-1.51 1.11z" />
           </svg>
-        </button>
-
-        <button
-          type="button"
-          onClick={onLogout}
-          className="min-h-[40px] px-3.5 rounded-full text-sm font-medium text-[#444746] dark:text-[#CBD5E1] hover:bg-[#E1E5EA] dark:hover:bg-[#1E293B] transition-colors cursor-pointer"
-        >
-          {t.signOut}
         </button>
       </div>
     </header>

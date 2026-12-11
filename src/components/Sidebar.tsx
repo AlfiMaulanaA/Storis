@@ -31,6 +31,7 @@ export function Sidebar({
   onTriggerUploadFiles,
   onTriggerUploadFolder,
   onTriggerUploadZip,
+  onLogout,
   t,
 }: {
   activeSection: NavSection;
@@ -50,6 +51,7 @@ export function Sidebar({
   onTriggerUploadFiles: () => void;
   onTriggerUploadFolder: () => void;
   onTriggerUploadZip: () => void;
+  onLogout: () => void;
   t: Messages;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -249,21 +251,6 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => {
-              onSelectSection("trash");
-              onCloseDrawer();
-            }}
-            className={navClass(activeSection === "trash")}
-          >
-            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <polyline points="3 6 5 6 21 6" />
-              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m5 0V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2" />
-            </svg>
-            <span>{t.trash}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
               onCloseDrawer();
               onOpenDuplicates();
             }}
@@ -369,8 +356,41 @@ export function Sidebar({
         </div>
       </div>
 
-      <div className="mt-4">
+      <div className="mt-4 space-y-2">
         <StorageWidget quota={quota} t={t} />
+
+        <div className="pt-2 border-t border-[#E5E9F0] dark:border-[#1E293B] space-y-0.5">
+          <button
+            type="button"
+            onClick={() => {
+              onSelectSection("trash");
+              onCloseDrawer();
+            }}
+            className={navClass(activeSection === "trash")}
+          >
+            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m5 0V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2" />
+            </svg>
+            <span>{t.trash}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onCloseDrawer();
+              onLogout();
+            }}
+            className="w-full min-h-[40px] px-4 rounded-full flex items-center gap-3 text-sm text-[#B3261E] dark:text-[#F87171] hover:bg-[#FCE8E6] dark:hover:bg-[#7F1D1D]/30 transition-colors cursor-pointer"
+          >
+            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" strokeLinecap="round" strokeLinejoin="round" />
+              <polyline points="16 17 21 12 16 7" strokeLinecap="round" strokeLinejoin="round" />
+              <line x1="21" y1="12" x2="9" y2="12" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>{t.signOut}</span>
+          </button>
+        </div>
       </div>
     </div>
   );

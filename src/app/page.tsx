@@ -720,7 +720,6 @@ export default function HomePage() {
         onToggleTheme={toggleTheme}
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenDrawer={() => setDrawerOpen(true)}
-        onLogout={handleLogout}
         t={t}
       />
 
@@ -761,6 +760,7 @@ export default function HomePage() {
           onTriggerUploadFiles={() => fileInputRef.current?.click()}
           onTriggerUploadFolder={() => folderInputRef.current?.click()}
           onTriggerUploadZip={() => zipInputRef.current?.click()}
+          onLogout={handleLogout}
           t={t}
         />
 
