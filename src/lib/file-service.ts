@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type Database from "better-sqlite3";
 import { isHiddenSystemEntry, resolveSafePath } from "@/lib/fs-guard";
+import { assertQuotaAvailable } from "@/lib/quota";
 
 export interface FileEntry {
   name: string;
@@ -133,6 +134,58 @@ export async function listDirectory(
   });
 
   return results;
+}
+
+export async function duplicateEntry(
+  dataDir: string,
+  relPath: string,
+  maxPercent = 100
+): Promise<FileEntry> {
+  const absSrc = resolveSafePath(dataDir, relPath);
+  if (!fs.existsSync(absSrc) || absSrc === path.resolve(dataDir)) {
+    throw new NotFoundError("Item tidak ditemukan");
+  }
+
+  const stat = await fs.promises.lstat(absSrc);
+  if (stat.isSymbolicLink()) {
+    throw new Error("Tidak dapat menduplikasi symlink");
+  }
+
+  const sizeBytes = await computeSizeRecursive(absSrc);
+  await assertQuotaAvailable(dataDir, sizeBytes, maxPercent);
+
+  const parentDir = path.dirname(absSrc);
+  const origName = path.basename(absSrc);
+  const ext = stat.isDirectory() ? "" : path.extname(origName);
+  const stem = ext ? origName.slice(0, -ext.length) : origName;
+
+  let candidateName = `${stem} - Copy${ext}`;
+  let counter = 2;
+  while (fs.existsSync(path.join(parentDir, candidateName))) {
+    candidateName = `${stem} - Copy (${counter})${ext}`;
+    counter++;
+    if (counter > 1000) {
+      throw new ConflictError("Terlalu banyak salinan untuk item ini");
+    }
+  }
+
+  const absDst = path.join(parentDir, candidateName);
+  await fs.promises.cp(absSrc, absDst, {
+    recursive: true,
+    dereference: false,
+    filter: (src) => !isHiddenSystemEntry(path.basename(src)),
+  });
+
+  const dstStat = await fs.promises.stat(absDst);
+  const isDir = dstStat.isDirectory();
+  return {
+    name: candidateName,
+    path: toRelPosix(dataDir, absDst),
+    isDir,
+    size: isDir ? 0 : dstStat.size,
+    updatedAt: dstStat.mtimeMs,
+    mimeType: isDir ? null : guessMimeType(candidateName),
+  };
 }
 
 export async function createFolder(

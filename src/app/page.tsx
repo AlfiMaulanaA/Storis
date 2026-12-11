@@ -70,6 +70,7 @@ export default function HomePage() {
   } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const folderInputRef = useRef<HTMLInputElement>(null);
   const zipInputRef = useRef<HTMLInputElement>(null);
 
   const loadQuota = useCallback(async () => {
@@ -372,7 +373,12 @@ export default function HomePage() {
     await refreshCurrentView();
   }
 
-  async function uploadSingleFile(file: File, overwrite = false) {
+  async function uploadSingleFile(
+    file: File,
+    overwrite = false,
+    targetDirOverride?: string
+  ) {
+    const destDir = targetDirOverride ?? currentPath;
     const taskId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     setUploadTasks((prev) => [
       ...prev,
@@ -384,7 +390,7 @@ export default function HomePage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          targetDir: currentPath,
+          targetDir: destDir,
           fileName: file.name,
           totalSize: file.size,
           overwrite,
@@ -397,7 +403,7 @@ export default function HomePage() {
           message: t.replaceMsg(file.name),
           confirmLabel: t.replaceBtn,
           cancelLabel: t.skipBtn,
-          onConfirm: () => uploadSingleFile(file, true),
+          onConfirm: () => uploadSingleFile(file, true, destDir),
         });
         return;
       }
@@ -467,6 +473,54 @@ export default function HomePage() {
     for (const file of Array.from(files)) {
       await uploadSingleFile(file);
     }
+  }
+
+  async function handleFolderSelected(files: FileList | null) {
+    if (!files?.length) return;
+    const createdDirs = new Set<string>();
+    for (const file of Array.from(files)) {
+      const rel = (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
+      const parts = rel.split("/").filter(Boolean);
+      const subDir = parts.slice(0, -1).join("/");
+      const targetDir = subDir
+        ? currentPath
+          ? `${currentPath}/${subDir}`
+          : subDir
+        : currentPath;
+
+      if (subDir) {
+        const segments = subDir.split("/");
+        let acc = currentPath;
+        for (const seg of segments) {
+          const full = acc ? `${acc}/${seg}` : seg;
+          if (!createdDirs.has(full)) {
+            await fetch("/api/files", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ path: acc, name: seg }),
+            }).catch(() => {});
+            createdDirs.add(full);
+          }
+          acc = full;
+        }
+      }
+
+      await uploadSingleFile(file, false, targetDir);
+    }
+  }
+
+  async function handleDuplicateEntry(entry: FileEntry) {
+    const res = await fetch("/api/files/duplicate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: entry.path }),
+    });
+    if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      setBannerError(data.error || "Failed to duplicate item");
+      return;
+    }
+    await refreshCurrentView();
   }
 
   async function handleZipImport(files: FileList | null) {
@@ -661,6 +715,7 @@ export default function HomePage() {
           onCloseDrawer={() => setDrawerOpen(false)}
           onCreateFolder={() => setNewFolderOpen(true)}
           onTriggerUploadFiles={() => fileInputRef.current?.click()}
+          onTriggerUploadFolder={() => folderInputRef.current?.click()}
           onTriggerUploadZip={() => zipInputRef.current?.click()}
           t={t}
         />
@@ -787,6 +842,7 @@ export default function HomePage() {
                 onDownloadEntry={handleDownloadEntry}
                 onToggleStar={handleToggleStar}
                 onShowDetails={(entry) => setDetailsTarget(entry)}
+                onDuplicateEntry={(entry) => void handleDuplicateEntry(entry)}
                 onRenameEntry={(entry) => setRenameTarget(entry)}
                 onMoveEntry={(entry) => setMoveTargets([entry.path])}
                 onDeleteEntry={(entry) =>
@@ -829,6 +885,18 @@ export default function HomePage() {
         className="hidden"
         onChange={(e) => {
           void handleFilesSelected(e.target.files);
+          e.target.value = "";
+        }}
+      />
+
+      <input
+        ref={folderInputRef}
+        type="file"
+        multiple
+        webkitdirectory=""
+        className="hidden"
+        onChange={(e) => {
+          void handleFolderSelected(e.target.files);
           e.target.value = "";
         }}
       />

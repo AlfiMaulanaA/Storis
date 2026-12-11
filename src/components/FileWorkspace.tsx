@@ -77,6 +77,7 @@ function ItemMenu({
   onDownload,
   onToggleStar,
   onShowDetails,
+  onDuplicate,
   onRename,
   onMove,
   onDelete,
@@ -91,6 +92,7 @@ function ItemMenu({
   onDownload: () => void;
   onToggleStar: () => void;
   onShowDetails: () => void;
+  onDuplicate: () => void;
   onRename: () => void;
   onMove: () => void;
   onDelete: () => void;
@@ -184,6 +186,16 @@ function ItemMenu({
             type="button"
             onClick={() => {
               onClose();
+              onDuplicate();
+            }}
+            className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] cursor-pointer"
+          >
+            {t.duplicate}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
               onRename();
             }}
             className="w-full min-h-[40px] px-4 text-left text-sm text-[#1F1F1F] hover:bg-[#F0F4F9] cursor-pointer"
@@ -245,6 +257,7 @@ export function FileWorkspace({
   onDownloadEntry,
   onToggleStar,
   onShowDetails,
+  onDuplicateEntry,
   onRenameEntry,
   onMoveEntry,
   onDeleteEntry,
@@ -284,6 +297,7 @@ export function FileWorkspace({
   onDownloadEntry: (entry: FileEntry) => void;
   onToggleStar: (entry: FileEntry) => void;
   onShowDetails: (entry: FileEntry) => void;
+  onDuplicateEntry: (entry: FileEntry) => void;
   onRenameEntry: (entry: FileEntry) => void;
   onMoveEntry: (entry: FileEntry) => void;
   onDeleteEntry: (entry: FileEntry) => void;
@@ -598,6 +612,7 @@ export function FileWorkspace({
                         onDownload={() => onDownloadEntry(folder)}
                         onToggleStar={() => onToggleStar(folder)}
                         onShowDetails={() => onShowDetails(folder)}
+                        onDuplicate={() => onDuplicateEntry(folder)}
                         onRename={() => onRenameEntry(folder)}
                         onMove={() => onMoveEntry(folder)}
                         onDelete={() => onDeleteEntry(folder)}
@@ -664,6 +679,7 @@ export function FileWorkspace({
                           onDownload={() => onDownloadEntry(file)}
                           onToggleStar={() => onToggleStar(file)}
                           onShowDetails={() => onShowDetails(file)}
+                          onDuplicate={() => onDuplicateEntry(file)}
                           onRename={() => onRenameEntry(file)}
                           onMove={() => onMoveEntry(file)}
                           onDelete={() => onDeleteEntry(file)}
@@ -808,6 +824,7 @@ export function FileWorkspace({
                           onDownload={() => onDownloadEntry(entry)}
                           onToggleStar={() => onToggleStar(entry)}
                           onShowDetails={() => onShowDetails(entry)}
+                          onDuplicate={() => onDuplicateEntry(entry)}
                           onRename={() => onRenameEntry(entry)}
                           onMove={() => onMoveEntry(entry)}
                           onDelete={() => onDeleteEntry(entry)}

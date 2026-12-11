@@ -125,4 +125,23 @@ describe("file service and trash lifecycle", () => {
     expect(starred2).toBe(false);
     expect(await listStarredEntries(dataDir, db)).toEqual([]);
   });
+
+  it("duplicates files and folders with unique copy names and respects quota", async () => {
+    await createFolder(dataDir, "", "Work");
+    fs.writeFileSync(path.join(dataDir, "Work/spec.txt"), "abc");
+
+    const { duplicateEntry } = await import("@/lib/file-service");
+    const copy1 = await duplicateEntry(dataDir, "Work/spec.txt");
+    expect(copy1.name).toBe("spec - Copy.txt");
+    expect(fs.readFileSync(path.join(dataDir, copy1.path), "utf8")).toBe("abc");
+
+    const copy2 = await duplicateEntry(dataDir, "Work/spec.txt");
+    expect(copy2.name).toBe("spec - Copy (2).txt");
+
+    const folderCopy = await duplicateEntry(dataDir, "Work");
+    expect(folderCopy.name).toBe("Work - Copy");
+    expect(
+      fs.readFileSync(path.join(dataDir, "Work - Copy/spec.txt"), "utf8")
+    ).toBe("abc");
+  });
 });

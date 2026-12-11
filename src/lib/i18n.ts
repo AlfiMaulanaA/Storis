@@ -21,7 +21,9 @@ export interface Messages {
   newBtn: string;
   newFolder: string;
   uploadFiles: string;
+  uploadFolder: string;
   importZip: string;
+  duplicate: string;
   myDrive: string;
   allFiles: string;
   recent: string;
@@ -174,7 +176,9 @@ export const DICT: Record<Locale, Messages> = {
     newBtn: "New",
     newFolder: "New folder",
     uploadFiles: "Upload files",
+    uploadFolder: "Upload folder",
     importZip: "Import & extract ZIP",
+    duplicate: "Make a copy",
     myDrive: "My Drive",
     allFiles: "All Files",
     recent: "Recent",
@@ -327,7 +331,9 @@ export const DICT: Record<Locale, Messages> = {
     newBtn: "Baru",
     newFolder: "Folder baru",
     uploadFiles: "Upload file",
+    uploadFolder: "Upload folder",
     importZip: "Import & ekstrak ZIP",
+    duplicate: "Duplikat",
     myDrive: "Drive Saya",
     allFiles: "Semua File",
     recent: "Terbaru",
