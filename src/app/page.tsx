@@ -28,6 +28,7 @@ import { MoveDialog } from "@/components/MoveDialog";
 import { SettingsModal } from "@/components/SettingsModal";
 import { DuplicatesModal } from "@/components/DuplicatesModal";
 import { ServerStatusModal } from "@/components/ServerStatusModal";
+import { ShareDialog } from "@/components/ShareDialog";
 import { DICT, type Locale } from "@/lib/i18n";
 import { formatBytes, formatDate } from "@/lib/format";
 
@@ -64,6 +65,7 @@ export default function HomePage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<FileEntry | null>(null);
   const [detailsTarget, setDetailsTarget] = useState<FileEntry | null>(null);
+  const [shareTarget, setShareTarget] = useState<FileEntry | null>(null);
   const [moveTargets, setMoveTargets] = useState<string[] | null>(null);
   const [confirmState, setConfirmState] = useState<{
     title: string;
@@ -869,6 +871,7 @@ export default function HomePage() {
                 onDownloadEntry={handleDownloadEntry}
                 onToggleStar={handleToggleStar}
                 onShowDetails={(entry) => setDetailsTarget(entry)}
+                onShareEntry={(entry) => setShareTarget(entry)}
                 onDuplicateEntry={(entry) => void handleDuplicateEntry(entry)}
                 onRenameEntry={(entry) => setRenameTarget(entry)}
                 onMoveEntry={(entry) => setMoveTargets([entry.path])}
@@ -990,6 +993,12 @@ export default function HomePage() {
       <ServerStatusModal
         open={serverStatusOpen}
         onClose={() => setServerStatusOpen(false)}
+        t={t}
+      />
+
+      <ShareDialog
+        entry={shareTarget}
+        onClose={() => setShareTarget(null)}
         t={t}
       />
 

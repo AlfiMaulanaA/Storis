@@ -254,6 +254,16 @@ export function SettingsModal({
             </button>
           </div>
         </form>
+
+        <div className="mt-6 pt-5 border-t border-[#E5E9F0]">
+          <h3 className="text-sm font-medium text-[#1F1F1F]">{t.webdavTitle}</h3>
+          <p className="text-xs text-[#5F6368] mt-0.5">{t.webdavDesc}</p>
+          <code className="mt-2 block px-3 py-2 rounded-xl bg-[#F7F9FC] border border-[#E5E9F0] text-xs text-[#1F1F1F] font-mono break-all">
+            {typeof window !== "undefined"
+              ? `${window.location.origin}/api/webdav`
+              : "/api/webdav"}
+          </code>
+        </div>
       </div>
     </div>
   );

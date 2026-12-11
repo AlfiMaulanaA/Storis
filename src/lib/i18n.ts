@@ -35,6 +35,16 @@ export interface Messages {
   uploadFolder: string;
   importZip: string;
   duplicate: string;
+  shareLink: string;
+  shareTitle: string;
+  shareExpiryLabel: string;
+  sharePinLabel: string;
+  sharePinPlaceholder: string;
+  createShareBtn: string;
+  copyLinkBtn: string;
+  copiedMsg: string;
+  webdavTitle: string;
+  webdavDesc: string;
   duplicatesTitle: string;
   serverStatusTitle: string;
   hostLabel: string;
@@ -214,6 +224,16 @@ export const DICT: Record<Locale, Messages> = {
     uploadFolder: "Upload folder",
     importZip: "Import & extract ZIP",
     duplicate: "Make a copy",
+    shareLink: "Share link",
+    shareTitle: "Create local share link",
+    shareExpiryLabel: "Expires in",
+    sharePinLabel: "Optional PIN",
+    sharePinPlaceholder: "Leave empty for no PIN",
+    createShareBtn: "Create link",
+    copyLinkBtn: "Copy link",
+    copiedMsg: "Link copied.",
+    webdavTitle: "WebDAV access (Network Drive)",
+    webdavDesc: "Mount Storis as a network drive using your owner password and this URL:",
     duplicatesTitle: "Duplicate files",
     serverStatusTitle: "Server status",
     hostLabel: "Host",
@@ -393,6 +413,16 @@ export const DICT: Record<Locale, Messages> = {
     uploadFolder: "Upload folder",
     importZip: "Import & ekstrak ZIP",
     duplicate: "Duplikat",
+    shareLink: "Bagikan link",
+    shareTitle: "Buat link berbagi lokal",
+    shareExpiryLabel: "Berlaku selama",
+    sharePinLabel: "PIN opsional",
+    sharePinPlaceholder: "Kosongkan jika tanpa PIN",
+    createShareBtn: "Buat link",
+    copyLinkBtn: "Salin link",
+    copiedMsg: "Link disalin.",
+    webdavTitle: "Akses WebDAV (Network Drive)",
+    webdavDesc: "Mount Storis sebagai drive jaringan memakai password pemilik dan URL ini:",
     duplicatesTitle: "File duplikat",
     serverStatusTitle: "Status server",
     hostLabel: "Host",
