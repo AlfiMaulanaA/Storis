@@ -17,6 +17,7 @@ import {
   renameOrMoveEntry,
 } from "@/lib/file-service";
 import { snapshotFileVersion } from "@/lib/version-service";
+import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
 
 function escapeXml(str: string): string {
   return str
@@ -38,6 +39,27 @@ function authenticateBasic(
   if (idx < 0) return false;
   const pass = decoded.slice(idx + 1);
   return verifyOwnerPassword(db, pass, envPassword);
+}
+
+function authenticateSessionCookie(request: Request): boolean {
+  const secret = process.env.STORIS_SESSION_SECRET?.trim() || "";
+  if (!secret) return false;
+  const cookieHeader = request.headers.get("cookie") || "";
+  const match = cookieHeader
+    .split(";")
+    .map((c) => c.trim())
+    .find((c) => c.startsWith(`${SESSION_COOKIE_NAME}=`));
+  if (!match) return false;
+  const token = decodeURIComponent(match.slice(SESSION_COOKIE_NAME.length + 1));
+  return verifySessionToken(token, secret);
+}
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 function buildPropResponse(
@@ -71,7 +93,15 @@ export async function handleWebDavRequest(
   db: Database.Database,
   envPassword: string
 ): Promise<Response> {
-  if (!authenticateBasic(request, db, envPassword)) {
+  if (!authenticateBasic(request, db, envPassword) && !authenticateSessionCookie(request)) {
+    const accept = request.headers.get("accept") || "";
+    const hasAuth = Boolean(request.headers.get("authorization"));
+    if (request.method.toUpperCase() === "GET" && accept.includes("text/html") && !hasAuth) {
+      return new Response(null, {
+        status: 302,
+        headers: { Location: "/login" },
+      });
+    }
     return new Response("Unauthorized", {
       status: 401,
       headers: { "WWW-Authenticate": 'Basic realm="Storis"' },
@@ -154,6 +184,70 @@ ${responses.join("\n")}
     if (!fs.existsSync(absTarget)) {
       return new Response("Not Found", { status: 404 });
     }
+    const targetStat = await fs.promises.lstat(absTarget);
+    if (targetStat.isDirectory()) {
+      if (method === "HEAD") {
+        return new Response(null, {
+          status: 200,
+          headers: { "Content-Type": "text/html; charset=utf-8" },
+        });
+      }
+      const entries = await fs.promises.readdir(absTarget, {
+        withFileTypes: true,
+      });
+      const cleanRel = relPath.replace(/^\/+|\/+$/g, "");
+      const baseHref = `/api/webdav${cleanRel ? `/${cleanRel.split("/").map(encodeURIComponent).join("/")}` : ""}`;
+      const parentRel = cleanRel.includes("/")
+        ? cleanRel.slice(0, cleanRel.lastIndexOf("/"))
+        : "";
+      const parentHref = `/api/webdav${parentRel ? `/${parentRel.split("/").map(encodeURIComponent).join("/")}` : ""}`;
+
+      const rows = entries
+        .filter((e) => !isHiddenSystemEntry(e.name) && !e.isSymbolicLink())
+        .sort((a, b) => Number(b.isDirectory()) - Number(a.isDirectory()) || a.name.localeCompare(b.name))
+        .map((e) => {
+          const href = `${baseHref}/${encodeURIComponent(e.name)}${e.isDirectory() ? "/" : ""}`;
+          const icon = e.isDirectory() ? "📁" : "📄";
+          return `<li><a href="${href}">${icon} ${escapeHtml(e.name)}</a></li>`;
+        })
+        .join("\n");
+
+      const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Storis WebDAV — /${escapeHtml(cleanRel)}</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f7f9fc; color: #1f1f1f; margin: 0; padding: 24px; }
+    .card { max-width: 720px; margin: 0 auto; background: #fff; border: 1px solid #e5e9f0; border-radius: 16px; padding: 24px; }
+    h1 { font-size: 18px; margin: 0 0 8px; }
+    p { font-size: 13px; color: #5f6368; margin: 0 0 16px; }
+    ul { list-style: none; padding: 0; margin: 0; border-top: 1px solid #e5e9f0; }
+    li { border-bottom: 1px solid #e5e9f0; }
+    a { display: block; padding: 10px 8px; color: #0b57d0; text-decoration: none; font-size: 14px; }
+    a:hover { background: #f0f4f9; }
+    .top-link { display: inline-block; margin-bottom: 14px; padding: 6px 12px; border-radius: 999px; background: #e8f0fe; color: #0b57d0; font-size: 12px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <a class="top-link" href="/">← Back to Storis Drive</a>
+    <h1>WebDAV Directory: /${escapeHtml(cleanRel)}</h1>
+    <p>Mount this URL in macOS Finder, Windows Explorer, or Linux Files using username <strong>owner</strong> and your Storis password.</p>
+    <ul>
+      ${cleanRel ? `<li><a href="${parentHref}">↩ .. (Parent Directory)</a></li>` : ""}
+      ${rows || "<li style='padding:12px 8px;color:#5f6368;font-size:13px;'>Empty directory</li>"}
+    </ul>
+  </div>
+</body>
+</html>`;
+      return new Response(html, {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8" },
+      });
+    }
+
     const res = await serveFileResponse(
       absTarget,
       request.headers.get("range"),
