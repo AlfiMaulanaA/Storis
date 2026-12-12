@@ -10,6 +10,7 @@ export function TrashView({
   onRestore,
   onDeletePermanent,
   onEmptyTrash,
+  onOpenDuplicates,
   t,
 }: {
   items: TrashEntry[];
@@ -17,6 +18,7 @@ export function TrashView({
   onRestore: (id: string) => void;
   onDeletePermanent: (id: string) => void;
   onEmptyTrash: () => void;
+  onOpenDuplicates: () => void;
   t: Messages;
 }) {
   return (
@@ -31,15 +33,24 @@ export function TrashView({
           </p>
         </div>
 
-        {items.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={onEmptyTrash}
-            className="min-h-[44px] px-4 rounded-full bg-[#FCE8E6] dark:bg-[#7F1D1D] text-sm font-medium text-[#B3261E] dark:text-[#FCA5A5] hover:bg-[#F9D2CE] transition-colors cursor-pointer"
+            onClick={onOpenDuplicates}
+            className="min-h-[40px] px-4 rounded-full border border-[#C4C7C5] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-xs font-medium text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#F0F4F9] dark:hover:bg-[#334155] transition-colors cursor-pointer"
           >
-            {t.emptyTrash}
+            {t.duplicatesTitle}
           </button>
-        ) : null}
+          {items.length > 0 ? (
+            <button
+              type="button"
+              onClick={onEmptyTrash}
+              className="min-h-[40px] px-4 rounded-full bg-[#FCE8E6] dark:bg-[#7F1D1D] text-xs font-medium text-[#B3261E] dark:text-[#FCA5A5] hover:bg-[#F9D2CE] transition-colors cursor-pointer"
+            >
+              {t.emptyTrash}
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {loading ? (

@@ -25,13 +25,10 @@ import {
   DetailsDialog,
 } from "@/components/DialogModal";
 import { MoveDialog } from "@/components/MoveDialog";
-import { SettingsModal } from "@/components/SettingsModal";
 import { DuplicatesModal } from "@/components/DuplicatesModal";
-import { ServerStatusModal } from "@/components/ServerStatusModal";
 import { ShareDialog } from "@/components/ShareDialog";
 import { CommandPalette } from "@/components/CommandPalette";
 import { VaultModal } from "@/components/VaultModal";
-import { DropzoneModal } from "@/components/DropzoneModal";
 import { VersionHistoryModal } from "@/components/VersionHistoryModal";
 import { TagsModal } from "@/components/TagsModal";
 import type { SmartFilter, TagSummary } from "@/lib/tag-service";
@@ -72,8 +69,6 @@ export default function HomePage() {
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [newTextFileOpen, setNewTextFileOpen] = useState(false);
   const [duplicatesOpen, setDuplicatesOpen] = useState(false);
-  const [serverStatusOpen, setServerStatusOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<FileEntry | null>(null);
   const [detailsTarget, setDetailsTarget] = useState<FileEntry | null>(null);
   const [shareTarget, setShareTarget] = useState<FileEntry | null>(null);
@@ -81,7 +76,6 @@ export default function HomePage() {
   const [versionsTargetPath, setVersionsTargetPath] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [vaultOpen, setVaultOpen] = useState(false);
-  const [dropzoneOpen, setDropzoneOpen] = useState(false);
   const [saveFilterOpen, setSaveFilterOpen] = useState(false);
   const [moveTargets, setMoveTargets] = useState<string[] | null>(null);
   const [confirmState, setConfirmState] = useState<{
@@ -781,7 +775,7 @@ export default function HomePage() {
         onToggleLocale={toggleLocale}
         theme={theme}
         onToggleTheme={toggleTheme}
-        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenSettings={() => router.push("/settings")}
         onOpenDrawer={() => setDrawerOpen(true)}
         t={t}
       />
@@ -842,9 +836,6 @@ export default function HomePage() {
             setCurrentPath(folderPath);
           }}
           onOpenVault={() => setVaultOpen(true)}
-          onOpenDropzone={() => setDropzoneOpen(true)}
-          onOpenDuplicates={() => setDuplicatesOpen(true)}
-          onOpenServerStatus={() => setServerStatusOpen(true)}
           quota={quota}
           drawerOpen={drawerOpen}
           onCloseDrawer={() => setDrawerOpen(false)}
@@ -898,6 +889,7 @@ export default function HomePage() {
                     onConfirm: () => handleDeletePermanent(),
                   })
                 }
+                onOpenDuplicates={() => setDuplicatesOpen(true)}
                 t={t}
               />
             ) : (
@@ -1116,9 +1108,8 @@ export default function HomePage() {
           { id: "new-file", label: "New Text File", run: () => setNewTextFileOpen(true) },
           { id: "upload", label: "Upload Files", run: () => fileInputRef.current?.click() },
           { id: "vault", label: "Open Encrypted Vault", run: () => setVaultOpen(true) },
-          { id: "dropzone", label: "Upload Request Links (Dropzone)", run: () => setDropzoneOpen(true) },
+          { id: "settings", label: "Settings, Server Status & Upload Requests", run: () => router.push("/settings") },
           { id: "theme", label: theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode", run: toggleTheme },
-          { id: "status", label: "Server Status", run: () => setServerStatusOpen(true) },
           { id: "dups", label: "Duplicate Files", run: () => setDuplicatesOpen(true) },
           { id: "drive", label: "Go to My Drive", run: () => { setSection("drive"); setCurrentPath(""); } },
           { id: "starred", label: "Go to Starred", run: () => setSection("starred") },
@@ -1128,12 +1119,6 @@ export default function HomePage() {
       />
 
       <VaultModal open={vaultOpen} onClose={() => setVaultOpen(false)} />
-
-      <DropzoneModal
-        open={dropzoneOpen}
-        currentPath={currentPath}
-        onClose={() => setDropzoneOpen(false)}
-      />
 
       <VersionHistoryModal
         filePath={versionsTargetPath}
@@ -1182,12 +1167,6 @@ export default function HomePage() {
           await deletePaths([p]);
         }}
         onClose={() => setDuplicatesOpen(false)}
-        t={t}
-      />
-
-      <ServerStatusModal
-        open={serverStatusOpen}
-        onClose={() => setServerStatusOpen(false)}
         t={t}
       />
 
@@ -1254,14 +1233,6 @@ export default function HomePage() {
           if (confirmState) return confirmState.onConfirm();
         }}
         onClose={() => setConfirmState(null)}
-      />
-
-      <SettingsModal
-        open={settingsOpen}
-        initialQuotaPercent={quota?.maxPercent ?? 100}
-        onSavedQuota={loadQuota}
-        onClose={() => setSettingsOpen(false)}
-        t={t}
       />
 
       <DetailsDialog

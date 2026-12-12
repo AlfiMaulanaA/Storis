@@ -30,9 +30,6 @@ export function Sidebar({
   onDeleteSmartFilter,
   onSelectFolder,
   onOpenVault,
-  onOpenDropzone,
-  onOpenDuplicates,
-  onOpenServerStatus,
   quota,
   drawerOpen,
   onCloseDrawer,
@@ -58,9 +55,6 @@ export function Sidebar({
   onDeleteSmartFilter: (id: string) => void;
   onSelectFolder: (folderPath: string) => void;
   onOpenVault: () => void;
-  onOpenDropzone: () => void;
-  onOpenDuplicates: () => void;
-  onOpenServerStatus: () => void;
   quota: QuotaInfo | null;
   drawerOpen: boolean;
   onCloseDrawer: () => void;
@@ -107,8 +101,8 @@ export function Sidebar({
     }`;
 
   const content = (
-    <div className="h-full flex flex-col justify-between px-3 pb-4 pt-2 bg-[#F7F9FC] dark:bg-[#0B1120] overflow-y-auto">
-      <div>
+    <div className="h-full flex flex-col px-3 pb-4 pt-2 bg-[#F7F9FC] dark:bg-[#0B1120]">
+      <div className="flex-1 overflow-y-auto min-h-0 pr-1">
         <div className="relative" ref={menuRef}>
           <button
             type="button"
@@ -280,54 +274,6 @@ export function Sidebar({
             </svg>
             <span>Encrypted Vault</span>
           </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              onCloseDrawer();
-              onOpenDropzone();
-            }}
-            className={navClass(false)}
-          >
-            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" strokeLinecap="round" />
-              <polyline points="17 8 12 3 7 8" strokeLinecap="round" />
-              <line x1="12" y1="3" x2="12" y2="15" strokeLinecap="round" />
-            </svg>
-            <span>Upload Requests</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              onCloseDrawer();
-              onOpenDuplicates();
-            }}
-            className={navClass(false)}
-          >
-            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="9" y="9" width="13" height="13" rx="2" />
-              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-            </svg>
-            <span>{t.duplicatesTitle}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              onCloseDrawer();
-              onOpenServerStatus();
-            }}
-            className={navClass(false)}
-          >
-            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="2" y="3" width="20" height="8" rx="2" />
-              <rect x="2" y="13" width="20" height="8" rx="2" />
-              <circle cx="6" cy="7" r="1" fill="currentColor" />
-              <circle cx="6" cy="17" r="1" fill="currentColor" />
-            </svg>
-            <span>{t.serverStatusTitle}</span>
-          </button>
         </nav>
 
         <div className="mt-5 pt-3 border-t border-[#E5E9F0] dark:border-[#1E293B]">
@@ -471,7 +417,7 @@ export function Sidebar({
         </div>
       </div>
 
-      <div className="mt-4 space-y-2">
+      <div className="mt-3 pt-3 border-t border-[#E5E9F0] dark:border-[#1E293B] space-y-2 shrink-0">
         <StorageWidget quota={quota} t={t} />
 
         <div className="pt-2 border-t border-[#E5E9F0] dark:border-[#1E293B] space-y-0.5">
@@ -512,7 +458,7 @@ export function Sidebar({
 
   return (
     <>
-      <aside className="hidden lg:block w-64 shrink-0 bg-[#F7F9FC] dark:bg-[#0B1120]">
+      <aside className="hidden lg:block w-64 shrink-0 sticky top-16 h-[calc(100vh-4rem)] bg-[#F7F9FC] dark:bg-[#0B1120]">
         {content}
       </aside>
 
