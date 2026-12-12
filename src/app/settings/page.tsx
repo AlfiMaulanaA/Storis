@@ -7,6 +7,8 @@ import { DICT, type Locale } from "@/lib/i18n";
 import { formatBytes, formatDate } from "@/lib/format";
 import { copyToClipboard } from "@/lib/clipboard";
 import type { UploadRequestRecord } from "@/lib/dropzone-service";
+import { DonutChart } from "@/components/DonutChart";
+import type { QuotaInfo } from "@/components/StorageWidget";
 
 interface StatusResponse {
   health: {
@@ -53,6 +55,10 @@ export default function SettingsPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passMsg, setPassMsg] = useState("");
   const [passErr, setPassErr] = useState("");
+  const [showCurPass, setShowCurPass] = useState(false);
+  const [showNewPass, setShowNewPass] = useState(false);
+  const [showConfirmPass, setShowConfirmPass] = useState(false);
+  const [webdavCopied, setWebdavCopied] = useState(false);
 
   // Upload Requests (Dropzone)
   const [requests, setRequests] = useState<UploadRequestRecord[]>([]);
@@ -64,6 +70,7 @@ export default function SettingsPage() {
 
   // Server Status
   const [statusData, setStatusData] = useState<StatusResponse | null>(null);
+  const [quotaInfo, setQuotaInfo] = useState<QuotaInfo | null>(null);
 
   useEffect(() => {
     const savedLocale = window.localStorage.getItem("storis_locale");
@@ -97,7 +104,8 @@ export default function SettingsPage() {
       }
     }
     if (quotaRes.ok) {
-      const q = (await quotaRes.json()) as { maxPercent?: number };
+      const q = (await quotaRes.json()) as QuotaInfo;
+      setQuotaInfo(q);
       if (typeof q.maxPercent === "number") setQuotaPercent(q.maxPercent);
     }
     if (dropRes.ok) {
@@ -331,14 +339,23 @@ export default function SettingsPage() {
                 <label htmlFor="cur-pass" className="block text-xs font-medium text-[#444746] dark:text-[#CBD5E1] mb-1">
                   {t.currentPasswordLabel}
                 </label>
-                <input
-                  id="cur-pass"
-                  type="password"
-                  required
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="w-full min-h-[40px] px-3 rounded-xl border border-[#747775] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-sm"
-                />
+                <div className="relative">
+                  <input
+                    id="cur-pass"
+                    type={showCurPass ? "text" : "password"}
+                    required
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    className="w-full min-h-[40px] pl-3 pr-16 rounded-xl border border-[#747775] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurPass((v) => !v)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-medium text-[#5F6368] dark:text-[#94A3B8] hover:text-[#1F1F1F] dark:hover:text-[#F1F5F9] cursor-pointer"
+                  >
+                    {showCurPass ? t.hidePassword : t.showPassword}
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -346,29 +363,47 @@ export default function SettingsPage() {
                   <label htmlFor="new-pass" className="block text-xs font-medium text-[#444746] dark:text-[#CBD5E1] mb-1">
                     {t.newPasswordLabel}
                   </label>
-                  <input
-                    id="new-pass"
-                    type="password"
-                    required
-                    minLength={4}
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full min-h-[40px] px-3 rounded-xl border border-[#747775] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-sm"
-                  />
+                  <div className="relative">
+                    <input
+                      id="new-pass"
+                      type={showNewPass ? "text" : "password"}
+                      required
+                      minLength={4}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      className="w-full min-h-[40px] pl-3 pr-16 rounded-xl border border-[#747775] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPass((v) => !v)}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-medium text-[#5F6368] dark:text-[#94A3B8] hover:text-[#1F1F1F] dark:hover:text-[#F1F5F9] cursor-pointer"
+                    >
+                      {showNewPass ? t.hidePassword : t.showPassword}
+                    </button>
+                  </div>
                 </div>
                 <div>
                   <label htmlFor="confirm-pass" className="block text-xs font-medium text-[#444746] dark:text-[#CBD5E1] mb-1">
                     {t.confirmPasswordLabel}
                   </label>
-                  <input
-                    id="confirm-pass"
-                    type="password"
-                    required
-                    minLength={4}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full min-h-[40px] px-3 rounded-xl border border-[#747775] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-sm"
-                  />
+                  <div className="relative">
+                    <input
+                      id="confirm-pass"
+                      type={showConfirmPass ? "text" : "password"}
+                      required
+                      minLength={4}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      className="w-full min-h-[40px] pl-3 pr-16 rounded-xl border border-[#747775] dark:border-[#334155] bg-white dark:bg-[#1E293B] text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPass((v) => !v)}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-medium text-[#5F6368] dark:text-[#94A3B8] hover:text-[#1F1F1F] dark:hover:text-[#F1F5F9] cursor-pointer"
+                    >
+                      {showConfirmPass ? t.hidePassword : t.showPassword}
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -552,31 +587,133 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              <div>
-                <h3 className="text-xs font-semibold text-[#444746] dark:text-[#CBD5E1] mb-2">
-                  {t.storageBreakdownTitle}
-                </h3>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                  {[
-                    [t.images, statusData.breakdown.categories.image || 0],
-                    [t.videos, statusData.breakdown.categories.video || 0],
-                    [t.documents, statusData.breakdown.categories.document || 0],
-                    [t.archives, statusData.breakdown.categories.archive || 0],
-                    [t.audio, statusData.breakdown.categories.audio || 0],
-                    ["Other", statusData.breakdown.categories.other || 0],
-                    [t.trash, statusData.breakdown.trashBytes || 0],
-                  ].map(([label, bytes]) => (
-                    <div
-                      key={String(label)}
-                      className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#F0F4F9] dark:bg-[#1E293B]"
-                    >
-                      <span className="text-[#444746] dark:text-[#CBD5E1]">{label}</span>
-                      <span className="font-medium tabular-nums">
-                        {formatBytes(Number(bytes))}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <DonutChart
+                  title={locale === "id" ? "Kapasitas Disk (Kuota)" : "Disk Quota Usage"}
+                  centerValue={
+                    quotaInfo
+                      ? `${Math.round(
+                          (quotaInfo.usedBytes /
+                            Math.max(1, quotaInfo.maxAllowedBytes)) *
+                            100
+                        )}%`
+                      : "—"
+                  }
+                  centerLabel={locale === "id" ? "Terpakai" : "Used"}
+                  segments={
+                    quotaInfo
+                      ? [
+                          {
+                            label: locale === "id" ? "Terpakai" : "Used",
+                            value: quotaInfo.usedBytes,
+                            displayValue: formatBytes(quotaInfo.usedBytes),
+                            color: "#0B57D0",
+                          },
+                          {
+                            label: locale === "id" ? "Tersedia" : "Available",
+                            value: quotaInfo.remainingQuotaBytes,
+                            displayValue: formatBytes(quotaInfo.remainingQuotaBytes),
+                            color: "#22C55E",
+                          },
+                        ]
+                      : []
+                  }
+                />
+
+                <DonutChart
+                  title={t.storageBreakdownTitle}
+                  centerValue={formatBytes(
+                    (statusData.breakdown.categories.image || 0) +
+                      (statusData.breakdown.categories.video || 0) +
+                      (statusData.breakdown.categories.document || 0) +
+                      (statusData.breakdown.categories.archive || 0) +
+                      (statusData.breakdown.categories.audio || 0) +
+                      (statusData.breakdown.categories.other || 0) +
+                      (statusData.breakdown.trashBytes || 0)
+                  )}
+                  centerLabel={locale === "id" ? "Total Data" : "Total Data"}
+                  segments={[
+                    {
+                      label: t.images,
+                      value: statusData.breakdown.categories.image || 0,
+                      displayValue: formatBytes(
+                        statusData.breakdown.categories.image || 0
+                      ),
+                      color: "#EF4444",
+                    },
+                    {
+                      label: t.videos,
+                      value: statusData.breakdown.categories.video || 0,
+                      displayValue: formatBytes(
+                        statusData.breakdown.categories.video || 0
+                      ),
+                      color: "#F59E0B",
+                    },
+                    {
+                      label: t.documents,
+                      value: statusData.breakdown.categories.document || 0,
+                      displayValue: formatBytes(
+                        statusData.breakdown.categories.document || 0
+                      ),
+                      color: "#3B82F6",
+                    },
+                    {
+                      label: t.archives,
+                      value: statusData.breakdown.categories.archive || 0,
+                      displayValue: formatBytes(
+                        statusData.breakdown.categories.archive || 0
+                      ),
+                      color: "#8B5CF6",
+                    },
+                    {
+                      label: t.audio,
+                      value: statusData.breakdown.categories.audio || 0,
+                      displayValue: formatBytes(
+                        statusData.breakdown.categories.audio || 0
+                      ),
+                      color: "#06B6D4",
+                    },
+                    {
+                      label: "Other",
+                      value: statusData.breakdown.categories.other || 0,
+                      displayValue: formatBytes(
+                        statusData.breakdown.categories.other || 0
+                      ),
+                      color: "#64748B",
+                    },
+                    {
+                      label: t.trash,
+                      value: statusData.breakdown.trashBytes || 0,
+                      displayValue: formatBytes(
+                        statusData.breakdown.trashBytes || 0
+                      ),
+                      color: "#EC4899",
+                    },
+                  ]}
+                />
+
+                <DonutChart
+                  title={t.memoryLabel}
+                  centerValue={`${Math.round(
+                    (usedMem / Math.max(1, statusData.health.totalMemBytes)) *
+                      100
+                  )}%`}
+                  centerLabel={locale === "id" ? "RAM Terpakai" : "RAM Used"}
+                  segments={[
+                    {
+                      label: locale === "id" ? "Terpakai" : "Used",
+                      value: usedMem,
+                      displayValue: formatBytes(usedMem),
+                      color: "#6366F1",
+                    },
+                    {
+                      label: locale === "id" ? "Bebas" : "Free",
+                      value: statusData.health.freeMemBytes,
+                      displayValue: formatBytes(statusData.health.freeMemBytes),
+                      color: "#14B8A6",
+                    },
+                  ]}
+                />
               </div>
 
               <div>
@@ -623,11 +760,36 @@ export default function SettingsPage() {
           <p className="text-xs text-[#5F6368] dark:text-[#94A3B8] mt-1">
             {t.webdavDesc}
           </p>
-          <code className="mt-3 block px-3.5 py-2.5 rounded-xl bg-[#F7F9FC] dark:bg-[#1E293B] border border-[#E5E9F0] dark:border-[#334155] text-xs font-mono break-all">
-            {typeof window !== "undefined"
-              ? `${window.location.origin}/api/webdav`
-              : "/api/webdav"}
-          </code>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <code className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-[#F7F9FC] dark:bg-[#1E293B] border border-[#E5E9F0] dark:border-[#334155] text-xs font-mono break-all">
+              {typeof window !== "undefined"
+                ? `${window.location.origin}/api/webdav`
+                : "/api/webdav"}
+            </code>
+            <button
+              type="button"
+              onClick={async () => {
+                const url =
+                  typeof window !== "undefined"
+                    ? `${window.location.origin}/api/webdav`
+                    : "/api/webdav";
+                const ok = await copyToClipboard(url);
+                if (ok) {
+                  setWebdavCopied(true);
+                  setTimeout(() => setWebdavCopied(false), 2000);
+                }
+              }}
+              className="min-h-[38px] px-4 rounded-full bg-[#0B57D0] dark:bg-[#2563EB] text-white text-xs font-medium hover:bg-[#0842A0] shrink-0 cursor-pointer"
+            >
+              {webdavCopied
+                ? locale === "id"
+                  ? "Tersalin"
+                  : "Copied"
+                : locale === "id"
+                  ? "Salin URL"
+                  : "Copy URL"}
+            </button>
+          </div>
         </section>
       </main>
     </div>

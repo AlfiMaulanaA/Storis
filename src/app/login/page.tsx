@@ -41,6 +41,14 @@ export default function LoginPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    if (!password.trim()) {
+      setError(
+        locale === "id"
+          ? "Password tidak boleh kosong."
+          : "Password is required."
+      );
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch("/api/auth/login", {
@@ -63,9 +71,14 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F0F4F9] dark:bg-[#0B1120] flex items-center justify-center p-4 transition-colors">
-      <div className="w-full max-w-md bg-white dark:bg-[#111827] rounded-3xl p-8 sm:p-10 shadow-sm border border-[#E5E9F0] dark:border-[#1E293B]">
-        <div className="flex items-center justify-between gap-3">
+    <main className="min-h-screen bg-[#0B1120]/10 dark:bg-[#0B1120] flex items-center justify-center p-4 transition-colors">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t.signInTitle}
+        className="w-full max-w-md bg-white dark:bg-[#111827] rounded-3xl p-8 sm:p-9 shadow-2xl border border-[#E5E9F0] dark:border-[#1E293B]"
+      >
+        <div className="flex items-center justify-between gap-3 pb-5 border-b border-[#E5E9F0] dark:border-[#1E293B]">
           <div className="flex items-center gap-3">
             <svg className="w-9 h-9 shrink-0" viewBox="0 0 36 36" fill="none">
               <rect width="36" height="36" rx="10" fill="#0B57D0" />
@@ -116,7 +129,7 @@ export default function LoginPage() {
         </h2>
         <p className="mt-1 text-sm text-[#5F6368] dark:text-[#94A3B8]">{t.signInSubtitle}</p>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
           <div>
             <label
               htmlFor="password"
