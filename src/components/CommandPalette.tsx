@@ -151,9 +151,18 @@ export function CommandPalette({
                         : "text-[#1F1F1F] dark:text-[#F1F5F9] hover:bg-[#F0F4F9] dark:hover:bg-[#1E293B]"
                     }`}
                   >
-                    <span className="truncate font-medium">
-                      {item.entry.isDir ? "📁 " : "📄 "}
-                      {item.entry.name}
+                    <span className="truncate font-medium flex items-center gap-2">
+                      {item.entry.isDir ? (
+                        <svg className="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" />
+                        </svg>
+                      ) : (
+                        <svg className="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                          <path d="M14 2v6h6" />
+                        </svg>
+                      )}
+                      <span className="truncate">{item.entry.name}</span>
                     </span>
                     <span className="text-[11px] text-[#5F6368] dark:text-[#94A3B8] truncate ml-2">
                       /{item.entry.path}

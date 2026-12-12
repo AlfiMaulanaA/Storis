@@ -323,9 +323,12 @@ export function Sidebar({
                           onApplySmartFilter(sf);
                           onCloseDrawer();
                         }}
-                        className="flex-1 min-w-0 min-h-[34px] px-3 rounded-full text-left text-xs text-[#444746] dark:text-[#CBD5E1] hover:bg-[#E1E5EA]/70 dark:hover:bg-[#1E293B] truncate cursor-pointer"
+                        className="flex-1 min-w-0 min-h-[34px] px-3 rounded-full text-left text-xs text-[#444746] dark:text-[#CBD5E1] hover:bg-[#E1E5EA]/70 dark:hover:bg-[#1E293B] truncate cursor-pointer flex items-center gap-2"
                       >
-                        ⚡ {sf.name}
+                        <svg className="w-3.5 h-3.5 shrink-0 text-[#0B57D0] dark:text-[#60A5FA]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                        </svg>
+                        <span className="truncate">{sf.name}</span>
                       </button>
                       <button
                         type="button"

@@ -207,10 +207,44 @@ ${responses.join("\n")}
         .sort((a, b) => Number(b.isDirectory()) - Number(a.isDirectory()) || a.name.localeCompare(b.name))
         .map((e) => {
           const href = `${baseHref}/${encodeURIComponent(e.name)}${e.isDirectory() ? "/" : ""}`;
-          const icon = e.isDirectory() ? "📁" : "📄";
-          return `<li><a href="${href}">${icon} ${escapeHtml(e.name)}</a></li>`;
+          let sizeText = "-";
+          let modText = "-";
+          try {
+            const st = fs.lstatSync(path.join(absTarget, e.name));
+            if (!e.isDirectory()) {
+              const b = st.size;
+              sizeText =
+                b < 1024
+                  ? `${b} B`
+                  : b < 1024 * 1024
+                    ? `${(b / 1024).toFixed(1)} KB`
+                    : b < 1024 * 1024 * 1024
+                      ? `${(b / (1024 * 1024)).toFixed(1)} MB`
+                      : `${(b / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+            }
+            modText = st.mtime.toLocaleString();
+          } catch {
+            // ignore stat error
+          }
+          const iconSvg = e.isDirectory()
+            ? `<svg class="icon folder" viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>`
+            : `<svg class="icon file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>`;
+          return `<tr>
+            <td><a class="row-link" href="${href}">${iconSvg}<span>${escapeHtml(e.name)}</span></a></td>
+            <td class="num">${sizeText}</td>
+            <td class="num">${escapeHtml(modText)}</td>
+          </tr>`;
         })
         .join("\n");
+
+      const parts = cleanRel ? cleanRel.split("/").filter(Boolean) : [];
+      const breadcrumbs = [
+        `<a class="crumb" href="/api/webdav">WebDAV Root</a>`,
+        ...parts.map((part, idx) => {
+          const sub = parts.slice(0, idx + 1).map(encodeURIComponent).join("/");
+          return `<span class="sep">/</span><a class="crumb" href="/api/webdav/${sub}/">${escapeHtml(part)}</a>`;
+        }),
+      ].join("");
 
       const html = `<!doctype html>
 <html lang="en">
@@ -218,28 +252,81 @@ ${responses.join("\n")}
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Storis WebDAV — /${escapeHtml(cleanRel)}</title>
+  <script>
+    try { if (localStorage.getItem('storis_theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
+  </script>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #f7f9fc; color: #1f1f1f; margin: 0; padding: 24px; }
-    .card { max-width: 720px; margin: 0 auto; background: #fff; border: 1px solid #e5e9f0; border-radius: 16px; padding: 24px; }
-    h1 { font-size: 18px; margin: 0 0 8px; }
-    p { font-size: 13px; color: #5f6368; margin: 0 0 16px; }
-    ul { list-style: none; padding: 0; margin: 0; border-top: 1px solid #e5e9f0; }
-    li { border-bottom: 1px solid #e5e9f0; }
-    a { display: block; padding: 10px 8px; color: #0b57d0; text-decoration: none; font-size: 14px; }
-    a:hover { background: #f0f4f9; }
-    .top-link { display: inline-block; margin-bottom: 14px; padding: 6px 12px; border-radius: 999px; background: #e8f0fe; color: #0b57d0; font-size: 12px; font-weight: 600; }
+    :root {
+      --bg: #f7f9fc; --surface: #ffffff; --surface-2: #f0f4f9; --border: #e5e9f0;
+      --text: #1f1f1f; --muted: #5f6368; --primary: #0b57d0; --primary-soft: #e8f0fe;
+    }
+    html.dark {
+      --bg: #0b1120; --surface: #111827; --surface-2: #1e293b; --border: #1e293b;
+      --text: #f1f5f9; --muted: #94a3b8; --primary: #60a5fa; --primary-soft: rgba(30,58,138,0.4);
+    }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; min-height: 100vh; }
+    header { height: 64px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; max-width: 1040px; margin: 0 auto; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; color: var(--text); text-decoration: none; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--text); text-decoration: none; font-size: 12px; font-weight: 500; cursor: pointer; }
+    .btn:hover { background: var(--surface-2); }
+    main { max-width: 1040px; margin: 0 auto; padding: 0 16px 32px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
+    .breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+    .crumb { color: var(--text); text-decoration: none; padding: 4px 8px; border-radius: 8px; }
+    .crumb:hover { background: var(--surface-2); }
+    .sep { color: var(--muted); font-weight: 400; }
+    .hint { font-size: 12px; color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
+    .hint code { background: var(--surface-2); padding: 2px 6px; border-radius: 6px; font-size: 11px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; font-size: 12px; font-weight: 500; color: var(--muted); padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    td { padding: 4px 12px; border-bottom: 1px solid var(--border); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface-2); }
+    .row-link { display: flex; align-items: center; gap: 10px; padding: 8px 0; color: var(--text); text-decoration: none; font-weight: 500; }
+    .row-link:hover { color: var(--primary); }
+    .icon { width: 18px; height: 18px; flex-shrink: 0; }
+    .icon.folder { color: var(--muted); }
+    .icon.file { color: var(--primary); }
+    .num { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .empty { padding: 32px 12px; text-align: center; color: var(--muted); font-size: 13px; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <a class="top-link" href="/">← Back to Storis Drive</a>
-    <h1>WebDAV Directory: /${escapeHtml(cleanRel)}</h1>
-    <p>Mount this URL in macOS Finder, Windows Explorer, or Linux Files using username <strong>owner</strong> and your Storis password.</p>
-    <ul>
-      ${cleanRel ? `<li><a href="${parentHref}">↩ .. (Parent Directory)</a></li>` : ""}
-      ${rows || "<li style='padding:12px 8px;color:#5f6368;font-size:13px;'>Empty directory</li>"}
-    </ul>
-  </div>
+  <header>
+    <a class="brand" href="/">
+      <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
+        <rect width="36" height="36" rx="10" fill="#0B57D0" />
+        <path d="M11 13.5C11 12.12 12.12 11 13.5 11H16.5L18.5 13H22.5C23.88 13 25 14.12 25 15.5V22.5C25 23.88 23.88 25 22.5 25H13.5C12.12 25 11 23.88 11 22.5V13.5Z" fill="white" />
+      </svg>
+      <span>Storis WebDAV</span>
+    </a>
+    <a class="btn" href="/">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Back to Drive</span>
+    </a>
+  </header>
+  <main>
+    <div class="card">
+      <div class="breadcrumbs">${breadcrumbs}</div>
+      <p class="hint">
+        Mount this endpoint in macOS Finder, Windows Explorer, or Linux Files using username <code>owner</code> and your Storis password.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Size</th>
+            <th>Modified</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${cleanRel ? `<tr><td colspan="3"><a class="row-link" href="${parentHref}"><svg class="icon folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>.. (Parent folder)</span></a></td></tr>` : ""}
+          ${rows || `<tr><td colspan="3" class="empty">This folder is empty.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  </main>
 </body>
 </html>`;
       return new Response(html, {

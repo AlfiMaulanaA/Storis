@@ -181,8 +181,14 @@ export function DropzoneModal({
                 className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#F7F9FC] dark:bg-[#1E293B] border border-[#E5E9F0] dark:border-[#334155]"
               >
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[#1F1F1F] dark:text-[#F1F5F9] truncate">
-                    {r.title} {r.hasPin ? "🔒" : ""}
+                  <p className="text-xs font-semibold text-[#1F1F1F] dark:text-[#F1F5F9] truncate flex items-center gap-1.5">
+                    <span>{r.title}</span>
+                    {r.hasPin ? (
+                      <svg className="w-3.5 h-3.5 text-[#5F6368] dark:text-[#94A3B8] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <rect x="3" y="11" width="18" height="11" rx="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                      </svg>
+                    ) : null}
                   </p>
                   <p className="text-[11px] text-[#5F6368] dark:text-[#94A3B8] truncate">
                     /{r.targetDir || "My Drive"} · {r.uploadCount} file(s) · Expires {formatDate(r.expiresAt)}
